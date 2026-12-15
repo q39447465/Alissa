@@ -301,15 +301,20 @@ if (gamesGrid) {
         customGames.forEach((game, index) => {
             const a = document.createElement('a');
             a.className = 'game-card custom-game-card';
-            a.href = 'javascript:void(0)';
 
-            if (game.code) {
+            // Если есть ссылка на игру — переходим по ней
+            if (game.link) {
+                a.href = game.link;
+            } else if (game.code) {
+                a.href = '#';
                 a.addEventListener('click', (e) => {
                     if (e.target.classList.contains('delete-btn') || e.target.classList.contains('download-btn')) return;
                     e.preventDefault();
                     const blob = new Blob([game.code], { type: 'text/html' });
                     window.open(URL.createObjectURL(blob), '_blank');
                 });
+            } else {
+                a.href = 'javascript:void(0)';
             }
 
             const imgWrapper = document.createElement('div');
