@@ -2,19 +2,18 @@
 // ФУНКЦИИ ДЛЯ ИГР (games.json + localStorage)
 // ==========================================
 
-// Загружаем игры из файла games.json (видны всем)
 async function getCloudGames() {
     try {
-        const res = await fetch('games.json');
+        const res = await fetch('games.json', { cache: 'no-store' });
         if (!res.ok) return [];
-        return await res.json();
+        const data = await res.json();
+        return Array.isArray(data) ? data : [];
     } catch (e) {
         console.error("Ошибка загрузки games.json:", e);
         return [];
     }
 }
 
-// Локальные игры (для админа, чтобы не потерять до публикации)
 function getLocalGames() {
     return JSON.parse(localStorage.getItem('customGames')) || [];
 }
@@ -298,6 +297,11 @@ if (gamesGrid) {
         const cloudGames = await getCloudGames();
         const customGames = cloudGames.length > 0 ? cloudGames : getLocalGames();
         const userRole = localStorage.getItem('currentUser');
+
+        if (customGames.length === 0) {
+            console.log("Игр пока нет");
+            return;
+        }
 
         customGames.forEach((game, index) => {
             const a = document.createElement('a');
