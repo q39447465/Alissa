@@ -9,24 +9,24 @@
     "title": "гонки",
     "desc": "гонки",
     "image": "imgs/races.png",
-    "link": "games/races.html"
+    "link": "games/гонки.html"
   },
   {
     "title": "убеги от квадрата",
     "desc": "убеги от квадрата",
     "image": "imgs/square.png",
-    "link": "games/square.html"
+    "link": "games/убеги от квадрата.html"
   },
   {
     "title": "квантовый резонанс",
     "desc": "квантовый резонанс",
     "image": "imgs/quantum.png",
-    "link": "games/quantum.html"
+    "link": "games/Квантовый Резонанс.html"
   },
   {
     "title": "Космический защитник",
     "desc": "Космический защитник",
     "image": "imgs/space.png",
-    "link": "games/space.html"
+    "link": "games/Космический защитник.html"
   }
 ]
