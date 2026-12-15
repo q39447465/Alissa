@@ -2,7 +2,9 @@
 // НАСТРОЙКИ ОБЛАКА (JSONBin)
 // ==========================================
 const JSONBIN_BIN_ID = "6b217b681b791d55a1f5f910";
-const JSONBIN_MASTER_KEY = "$2a$10$lMmUMZcCjr6DSGQdMx56luxfS2YLa1OR9cHXR65z2b.ONaE5RdGkW";
+const JSONBIN_MASTER_KEY = "$2a$10$lMmUMZcCjr6DSGQdMx56luxfS2YLa1OR9cHXR65z2b.ONaE5RdGkW"; 
+// ^^^ Рекомендую перевыпустить ключ в JSONBin и заменить на новый!
+
 
 // ==========================================
 // 1. КЛИКЕР
@@ -104,8 +106,41 @@ if (clickArea && scoreEl) {
     loadGame();
 }
 
+
 // ==========================================
-// 2. ДОБАВЛЕНИЕ ИГРЫ (работает на add.html)
+// ОБЛАЧНЫЕ ФУНКЦИИ (JSONBin)
+// ==========================================
+async function getCloudGames() {
+    try {
+        const res = await fetch(`https://api.jsonbin.io/v3/b/${JSONBIN_BIN_ID}/latest`, {
+            headers: { "X-Master-Key": JSONBIN_MASTER_KEY }
+        });
+        const data = await res.json();
+        return data.record.games || [];
+    } catch (e) {
+        console.error("Ошибка загрузки:", e);
+        return [];
+    }
+}
+
+async function saveCloudGames(games) {
+    try {
+        await fetch(`https://api.jsonbin.io/v3/b/${JSONBIN_BIN_ID}`, {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json",
+                "X-Master-Key": JSONBIN_MASTER_KEY
+            },
+            body: JSON.stringify({ games: games })
+        });
+    } catch (e) {
+        console.error("Ошибка сохранения:", e);
+    }
+}
+
+
+// ==========================================
+// 2. ДОБАВЛЕНИЕ ИГРЫ (add.html)
 // ==========================================
 const gameForm = document.getElementById('gameForm');
 const imageInput = document.getElementById('gameImage');
@@ -164,8 +199,9 @@ if (gameForm) {
     });
 }
 
+
 // ==========================================
-// 3. ВХОД / РОЛИ
+// 3. ВХОД / РОЛИ (login.html)
 // ==========================================
 const loginForm = document.getElementById('loginForm');
 
@@ -186,6 +222,7 @@ if (loginForm) {
         window.location.href = 'index.html';
     });
 }
+
 
 // ==========================================
 // 4. ГЛАВНАЯ СТРАНИЦА (Профиль, Роли, Игры)
@@ -240,35 +277,6 @@ if (menuLogout) {
         localStorage.removeItem('currentUser');
         window.location.reload();
     });
-}
-
-// Функции облака
-async function getCloudGames() {
-    try {
-        const res = await fetch(`https://api.jsonbin.io/v3/b/${JSONBIN_BIN_ID}/latest`, {
-            headers: { "X-Master-Key": JSONBIN_MASTER_KEY }
-        });
-        const data = await res.json();
-        return data.record.games || [];
-    } catch (e) {
-        console.error("Ошибка загрузки:", e);
-        return [];
-    }
-}
-
-async function saveCloudGames(games) {
-    try {
-        await fetch(`https://api.jsonbin.io/v3/b/${JSONBIN_BIN_ID}`, {
-            method: "PUT",
-            headers: {
-                "Content-Type": "application/json",
-                "X-Master-Key": JSONBIN_MASTER_KEY
-            },
-            body: JSON.stringify({ games: games })
-        });
-    } catch (e) {
-        console.error("Ошибка сохранения:", e);
-    }
 }
 
 if (gamesGrid) {
@@ -361,176 +369,7 @@ if (gamesGrid) {
     renderGames();
 }
 
-// ==========================================
-// 3. ВХОД / РОЛИ
-// ==========================================
-const loginForm = document.getElementById('loginForm');
 
-if (loginForm) {
-    loginForm.addEventListener('submit', (e) => {
-        e.preventDefault();
-        const user = document.getElementById('username').value.toLowerCase();
-        const pass = document.getElementById('password').value;
-
-        if (user === 'admin' && pass === '123') {
-            localStorage.setItem('currentUser', 'admin');
-            alert('Добро пожаловать, Создатель!');
-        } else {
-            localStorage.setItem('currentUser', 'user');
-            alert('Вы вошли как Игрок.');
-        }
-
-        window.location.href = 'index.html';
-    });
-}
-
-// ==========================================
-// 4. ГЛАВНАЯ СТРАНИЦА (Профиль, Роли, Игры)
-// ==========================================
-const gamesGrid = document.getElementById('gamesGrid');
-const adminBlock = document.getElementById('adminBlock');
-const profileIcon = document.getElementById('profileIcon');
-const profileMenu = document.getElementById('profileMenu');
-const menuAddGame = document.getElementById('menuAddGame');
-const menuLogout = document.getElementById('menuLogout');
-const menuLogin = document.getElementById('menuLogin');
-
-const currentUser = localStorage.getItem('currentUser');
-
-if (currentUser) {
-    const currencyEl = document.getElementById('userCurrency');
-    if (currencyEl) currencyEl.textContent = localStorage.getItem('userCurrency') || '100';
-
-    if (menuLogin) menuLogin.style.display = 'none';
-    if (menuLogout) menuLogout.style.display = 'flex';
-
-    if (currentUser === 'admin') {
-        if (menuAddGame) menuAddGame.style.display = 'flex';
-        if (adminBlock) adminBlock.style.display = 'block';
-    } else {
-        if (menuAddGame) menuAddGame.style.display = 'none';
-        if (adminBlock) adminBlock.style.display = 'none';
-    }
-} else {
-    if (menuLogout) menuLogout.style.display = 'none';
-    if (menuLogin) menuLogin.style.display = 'flex';
-    if (menuAddGame) menuAddGame.style.display = 'none';
-    if (adminBlock) adminBlock.style.display = 'none';
-}
-
-if (profileIcon) {
-    profileIcon.addEventListener('click', (e) => {
-        e.stopPropagation();
-        profileMenu.classList.toggle('active');
-    });
-}
-
-document.addEventListener('click', (e) => {
-    if (profileMenu && !profileMenu.contains(e.target) && !profileIcon.contains(e.target)) {
-        profileMenu.classList.remove('active');
-    }
-});
-
-if (menuLogout) {
-    menuLogout.addEventListener('click', (e) => {
-        e.preventDefault();
-        localStorage.removeItem('currentUser');
-        window.location.reload();
-    });
-}
-
-if (gamesGrid) {
-    function renderGames() {
-        document.querySelectorAll('.custom-game-card').forEach(card => card.remove());
-
-        const customGames = JSON.parse(localStorage.getItem('customGames')) || [];
-        const userRole = localStorage.getItem('currentUser');
-
-        customGames.forEach((game, index) => {
-            const a = document.createElement('a');
-            a.className = 'game-card custom-game-card';
-
-            if (game.code) {
-                a.href = '#';
-                a.addEventListener('click', (e) => {
-                    if (e.target.classList.contains('delete-btn') || e.target.classList.contains('download-btn')) return;
-                    e.preventDefault();
-                    const blob = new Blob([game.code], { type: 'text/html' });
-                    window.open(URL.createObjectURL(blob), '_blank');
-                });
-            } else {
-                a.href = '#';
-            }
-
-            const imgWrapper = document.createElement('div');
-            imgWrapper.className = 'image-placeholder';
-
-            if (game.image && game.image !== 'placeholder') {
-                const img = document.createElement('img');
-                img.src = game.image;
-                img.alt = game.title;
-                img.className = 'game-img';
-                imgWrapper.appendChild(img);
-            } else {
-                imgWrapper.textContent = 'картинка';
-            }
-            a.appendChild(imgWrapper);
-
-            const titleDiv = document.createElement('div');
-            titleDiv.className = 'game-title';
-            titleDiv.textContent = game.title;
-            a.appendChild(titleDiv);
-
-            // Кнопка скачивания (доступна ВСЕМ)
-            if (game.code) {
-                const dlBtn = document.createElement('button');
-                dlBtn.className = 'download-btn';
-                dlBtn.innerHTML = '⬇️';
-                dlBtn.title = 'Скачать игру';
-                dlBtn.addEventListener('click', (e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-
-                    const blob = new Blob([game.code], { type: 'text/html' });
-                    const url = URL.createObjectURL(blob);
-                    const link = document.createElement('a');
-                    link.href = url;
-                    link.download = `${game.title}.html`;
-                    document.body.appendChild(link);
-                    link.click();
-                    document.body.removeChild(link);
-                    URL.revokeObjectURL(url);
-                });
-                a.appendChild(dlBtn);
-            }
-
-            // Кнопка удаления (только для админа)
-            if (userRole === 'admin') {
-                const delBtn = document.createElement('button');
-                delBtn.className = 'delete-btn';
-                delBtn.innerHTML = '🗑️';
-                delBtn.title = 'Удалить игру';
-
-                delBtn.addEventListener('click', (e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-
-                    if (confirm(`Удалить игру "${game.title}"?`)) {
-                        let currentGames = JSON.parse(localStorage.getItem('customGames')) || [];
-                        currentGames.splice(index, 1);
-                        localStorage.setItem('customGames', JSON.stringify(currentGames));
-                        renderGames();
-                    }
-                });
-                a.appendChild(delBtn);
-            }
-
-            gamesGrid.appendChild(a);
-        });
-    }
-
-    renderGames();
-}
 // ==========================================
 // 5. НАСТРОЙКА ПРОФИЛЯ (profile.html)
 // ==========================================
@@ -547,22 +386,17 @@ if (profileForm) {
 
     const currentUser = localStorage.getItem('currentUser');
 
-    // Загружаем текущие данные в поля
     if (nameInput) nameInput.value = localStorage.getItem('profileName') || 'Игрок';
     if (avatarInput) avatarInput.value = localStorage.getItem('profileAvatar') || '👤';
 
-    // Если АДМИН — показываем поле ввода валюты
     if (currentUser === 'admin') {
         if (currencyGroup) currencyGroup.style.display = 'flex';
         if (currencyInfo) currencyInfo.style.display = 'none';
         if (currInput) currInput.value = localStorage.getItem('userCurrency') || '100';
     } else {
-        // Если обычный игрок — скрываем поле ввода и показываем только число
         if (currencyGroup) currencyGroup.style.display = 'none';
         if (currencyInfo) currencyInfo.style.display = 'flex';
-        if (currencyValue) {
-            currencyValue.textContent = localStorage.getItem('userCurrency') || '100';
-        }
+        if (currencyValue) currencyValue.textContent = localStorage.getItem('userCurrency') || '100';
     }
 
     profileForm.addEventListener('submit', (e) => {
@@ -575,7 +409,6 @@ if (profileForm) {
         localStorage.setItem('profileName', userName);
         localStorage.setItem('profileAvatar', userAvatar);
 
-        // Валюта сохраняется ТОЛЬКО если пользователь админ
         if (currentUser === 'admin' && currInput) {
             const userCurr = currInput.value || '100';
             localStorage.setItem('userCurrency', userCurr);
