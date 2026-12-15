@@ -1,11 +1,31 @@
 // ==========================================
-// НАСТРОЙКИ ОБЛАКА (JSONBin)
+// ФУНКЦИИ ДЛЯ ИГР (games.json + localStorage)
 // ==========================================
-const JSONBIN_BIN_ID = "6b217b681b791d55a1f5f910";
-const JSONBIN_MASTER_KEY = "$2a$10$0C0VKoH.q.BjK8G/UxECGupr4yw2v7CxZX.ImOaX0wa.j11D04aXG";
+
+// Загружаем игры из файла games.json (видны всем)
+async function getCloudGames() {
+    try {
+        const res = await fetch('games.json');
+        if (!res.ok) return [];
+        return await res.json();
+    } catch (e) {
+        console.error("Ошибка загрузки games.json:", e);
+        return [];
+    }
+}
+
+// Локальные игры (для админа, чтобы не потерять до публикации)
+function getLocalGames() {
+    return JSON.parse(localStorage.getItem('customGames')) || [];
+}
+
+function saveLocalGames(games) {
+    localStorage.setItem('customGames', JSON.stringify(games));
+}
+
 
 // ==========================================
-// 1. КЛИКЕР
+// 1. КЛИКЕР (clicer.html)
 // ==========================================
 let score = 0;
 let scorePerSecond = 0;
@@ -104,43 +124,6 @@ if (clickArea && scoreEl) {
     loadGame();
 }
 
-// ==========================================
-// ОБЛАЧНЫЕ ФУНКЦИИ (JSONBin)
-// ==========================================
-async function getCloudGames() {
-    try {
-        const res = await fetch(`https://api.jsonbin.io/v3/b/${JSONBIN_BIN_ID}/latest`, {
-            headers: { "X-Master-Key": JSONBIN_MASTER_KEY }
-        });
-        if (!res.ok) {
-            console.error("Ошибка загрузки:", res.status, await res.text());
-            return [];
-        }
-        const data = await res.json();
-        return data.record.games || [];
-    } catch (e) {
-        console.error("Ошибка загрузки:", e);
-        return [];
-    }
-}
-
-async function saveCloudGames(games) {
-    try {
-        const res = await fetch(`https://api.jsonbin.io/v3/b/${JSONBIN_BIN_ID}`, {
-            method: "PUT",
-            headers: {
-                "Content-Type": "application/json",
-                "X-Master-Key": JSONBIN_MASTER_KEY
-            },
-            body: JSON.stringify({ games: games })
-        });
-        if (!res.ok) {
-            console.error("Ошибка сохранения:", res.status, await res.text());
-        }
-    } catch (e) {
-        console.error("Ошибка сохранения:", e);
-    }
-}
 
 // ==========================================
 // 2. ДОБАВЛЕНИЕ ИГРЫ (add.html)
@@ -182,7 +165,7 @@ if (gameForm) {
         });
     }
 
-    gameForm.addEventListener('submit', async (e) => {
+    gameForm.addEventListener('submit', (e) => {
         e.preventDefault();
         const title = document.getElementById('gameTitle').value;
         const desc = document.getElementById('gameDesc').value;
@@ -193,14 +176,19 @@ if (gameForm) {
         }
 
         const newGame = { title, desc, image: base64Image, code: gameCode };
-        const customGames = await getCloudGames();
-        customGames.push(newGame);
-        await saveCloudGames(customGames);
+        const localGames = getLocalGames();
+        localGames.push(newGame);
+        saveLocalGames(localGames);
 
-        alert('Игра успешно добавлена!');
+        // Выводим JSON в консоль для копирования в games.json
+        console.log("=== СКОПИРУЙТЕ ЭТОТ JSON В ФАЙЛ games.json НА GITHUB ===");
+        console.log(JSON.stringify(localGames, null, 2));
+
+        alert('Игра добавлена локально!\n\nЧтобы её увидели все: откройте консоль (F12), скопируйте JSON и вставьте его в файл games.json на GitHub.');
         window.location.href = 'index.html';
     });
 }
+
 
 // ==========================================
 // 3. ВХОД / РОЛИ (login.html)
@@ -224,6 +212,7 @@ if (loginForm) {
         window.location.href = 'index.html';
     });
 }
+
 
 // ==========================================
 // 4. ГЛАВНАЯ СТРАНИЦА (Профиль, Роли, Игры)
@@ -284,7 +273,9 @@ if (gamesGrid) {
     async function renderGames() {
         document.querySelectorAll('.custom-game-card').forEach(card => card.remove());
 
-        const customGames = await getCloudGames();
+        const cloudGames = await getCloudGames();
+        const localGames = getLocalGames();
+        const customGames = [...cloudGames, ...localGames];
         const userRole = localStorage.getItem('currentUser');
 
         customGames.forEach((game, index) => {
@@ -349,14 +340,21 @@ if (gamesGrid) {
                 delBtn.innerHTML = '🗑️';
                 delBtn.title = 'Удалить игру';
 
-                delBtn.addEventListener('click', async (e) => {
+                delBtn.addEventListener('click', (e) => {
                     e.preventDefault();
                     e.stopPropagation();
 
                     if (confirm(`Удалить игру "${game.title}"?`)) {
-                        const currentGames = await getCloudGames();
-                        currentGames.splice(index, 1);
-                        await saveCloudGames(currentGames);
+                        // Удаляем только из локальных (облачные из games.json не трогаем)
+                        const cloudCount = cloudGames.length;
+                        const localIndex = index - cloudCount;
+                        if (localIndex >= 0) {
+                            const local = getLocalGames();
+                            local.splice(localIndex, 1);
+                            saveLocalGames(local);
+                        } else {
+                            alert("Эту игру нельзя удалить через сайт — удалите её вручную из games.json на GitHub.");
+                        }
                         renderGames();
                     }
                 });
@@ -369,6 +367,7 @@ if (gamesGrid) {
 
     renderGames();
 }
+
 
 // ==========================================
 // 5. НАСТРОЙКА ПРОФИЛЯ (profile.html)
