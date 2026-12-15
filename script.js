@@ -180,12 +180,34 @@ if (gameForm) {
         localGames.push(newGame);
         saveLocalGames(localGames);
 
-        // Выводим JSON в консоль для копирования в games.json
-        console.log("=== СКОПИРУЙТЕ ЭТОТ JSON В ФАЙЛ games.json НА GITHUB ===");
-        console.log(JSON.stringify(localGames, null, 2));
+        const jsonText = JSON.stringify(localGames, null, 2);
 
-        alert('Игра добавлена локально!\n\nЧтобы её увидели все: откройте консоль (F12), скопируйте JSON и вставьте его в файл games.json на GitHub.');
-        window.location.href = 'index.html';
+        let copyBox = document.getElementById('copyBox');
+        if (copyBox) copyBox.remove();
+
+        copyBox = document.createElement('div');
+        copyBox.id = 'copyBox';
+        copyBox.style.cssText = 'margin-top: 20px; padding: 15px; background: #f0f8ff; border: 2px solid #00a8ff; border-radius: 10px;';
+
+        const btn = document.createElement('button');
+        btn.textContent = '📋 Скопировать JSON для games.json';
+        btn.className = 'submit-btn';
+        btn.style.cssText = 'font-size: 16px; padding: 10px 20px; margin-bottom: 10px;';
+        btn.addEventListener('click', () => {
+            navigator.clipboard.writeText(jsonText).then(() => {
+                btn.textContent = '✅ Скопировано!';
+                setTimeout(() => btn.textContent = '📋 Скопировать JSON для games.json', 2000);
+            });
+        });
+
+        const area = document.createElement('textarea');
+        area.value = jsonText;
+        area.style.cssText = 'width: 100%; height: 150px; font-family: monospace; font-size: 12px; padding: 10px; border: 1px solid #ccc; border-radius: 5px;';
+
+        copyBox.appendChild(btn);
+        copyBox.appendChild(area);
+        gameForm.parentNode.appendChild(copyBox);
+        copyBox.scrollIntoView({ behavior: 'smooth' });
     });
 }
 
@@ -345,7 +367,6 @@ if (gamesGrid) {
                     e.stopPropagation();
 
                     if (confirm(`Удалить игру "${game.title}"?`)) {
-                        // Удаляем только из локальных (облачные из games.json не трогаем)
                         const cloudCount = cloudGames.length;
                         const localIndex = index - cloudCount;
                         if (localIndex >= 0) {
