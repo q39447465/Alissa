@@ -2,9 +2,7 @@
 // НАСТРОЙКИ ОБЛАКА (JSONBin)
 // ==========================================
 const JSONBIN_BIN_ID = "6b217b681b791d55a1f5f910";
-const JSONBIN_MASTER_KEY = "$2a$10$0C0VKoH.q.BjK8G/UxECGupr4yw2v7CxZX.ImOaX0wa.j11DO4aXG"; 
-// ^^^ Рекомендую перевыпустить ключ в JSONBin и заменить на новый!
-
+const JSONBIN_MASTER_KEY = "$2a$10$0C0VKoH.q.BjK8G/UxECGupr4yw2v7CxZX.ImOaX0wa.j11D04aXG";
 
 // ==========================================
 // 1. КЛИКЕР
@@ -106,7 +104,6 @@ if (clickArea && scoreEl) {
     loadGame();
 }
 
-
 // ==========================================
 // ОБЛАЧНЫЕ ФУНКЦИИ (JSONBin)
 // ==========================================
@@ -115,6 +112,10 @@ async function getCloudGames() {
         const res = await fetch(`https://api.jsonbin.io/v3/b/${JSONBIN_BIN_ID}/latest`, {
             headers: { "X-Master-Key": JSONBIN_MASTER_KEY }
         });
+        if (!res.ok) {
+            console.error("Ошибка загрузки:", res.status, await res.text());
+            return [];
+        }
         const data = await res.json();
         return data.record.games || [];
     } catch (e) {
@@ -125,7 +126,7 @@ async function getCloudGames() {
 
 async function saveCloudGames(games) {
     try {
-        await fetch(`https://api.jsonbin.io/v3/b/${JSONBIN_BIN_ID}`, {
+        const res = await fetch(`https://api.jsonbin.io/v3/b/${JSONBIN_BIN_ID}`, {
             method: "PUT",
             headers: {
                 "Content-Type": "application/json",
@@ -133,11 +134,13 @@ async function saveCloudGames(games) {
             },
             body: JSON.stringify({ games: games })
         });
+        if (!res.ok) {
+            console.error("Ошибка сохранения:", res.status, await res.text());
+        }
     } catch (e) {
         console.error("Ошибка сохранения:", e);
     }
 }
-
 
 // ==========================================
 // 2. ДОБАВЛЕНИЕ ИГРЫ (add.html)
@@ -199,7 +202,6 @@ if (gameForm) {
     });
 }
 
-
 // ==========================================
 // 3. ВХОД / РОЛИ (login.html)
 // ==========================================
@@ -222,7 +224,6 @@ if (loginForm) {
         window.location.href = 'index.html';
     });
 }
-
 
 // ==========================================
 // 4. ГЛАВНАЯ СТРАНИЦА (Профиль, Роли, Игры)
@@ -368,7 +369,6 @@ if (gamesGrid) {
 
     renderGames();
 }
-
 
 // ==========================================
 // 5. НАСТРОЙКА ПРОФИЛЯ (profile.html)
