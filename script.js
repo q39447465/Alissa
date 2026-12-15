@@ -296,8 +296,7 @@ if (gamesGrid) {
         document.querySelectorAll('.custom-game-card').forEach(card => card.remove());
 
         const cloudGames = await getCloudGames();
-        const localGames = getLocalGames();
-        const customGames = [...cloudGames, ...localGames];
+        const customGames = cloudGames.length > 0 ? cloudGames : getLocalGames();
         const userRole = localStorage.getItem('currentUser');
 
         customGames.forEach((game, index) => {
@@ -367,14 +366,12 @@ if (gamesGrid) {
                     e.stopPropagation();
 
                     if (confirm(`Удалить игру "${game.title}"?`)) {
-                        const cloudCount = cloudGames.length;
-                        const localIndex = index - cloudCount;
-                        if (localIndex >= 0) {
-                            const local = getLocalGames();
-                            local.splice(localIndex, 1);
-                            saveLocalGames(local);
+                        if (cloudGames.length > 0) {
+                            alert("Эту игру нужно удалить вручную в файле games.json на GitHub.");
                         } else {
-                            alert("Эту игру нельзя удалить через сайт — удалите её вручную из games.json на GitHub.");
+                            const local = getLocalGames();
+                            local.splice(index, 1);
+                            saveLocalGames(local);
                         }
                         renderGames();
                     }
