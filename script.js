@@ -2,7 +2,7 @@
 // НАСТРОЙКИ ОБЛАКА (JSONBin)
 // ==========================================
 const JSONBIN_BIN_ID = "6b217b681b791d55a1f5f910";
-const JSONBIN_MASTER_KEY = "$2a$10$lMmUMZcCjr6DSGQdMx56luxfS2YLa1OR9cHXR65z2b.ONaE5RdGkW"; 
+const JSONBIN_MASTER_KEY = "$2a$10$0C0VKoH.q.BjK8G/UxECGupr4yw2v7CxZX.ImOaX0wa.j11DO4aXG"; 
 // ^^^ Рекомендую перевыпустить ключ в JSONBin и заменить на новый!
 
 
