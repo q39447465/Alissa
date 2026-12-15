@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Убеги от квадрата</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            font-family: 'Segoe UI', Arial, sans-serif;
+            color: #fff;
+            overflow: hidden;
+        }
+
+        #game-container {
+            position: relative;
+            box-shadow: 0 0 60px rgba(0, 255, 255, 0.2), 0 0 120px rgba(255, 0, 255, 0.1);
+            border-radius: 16px;
+            overflow: hidden;
+            border: 2px solid rgba(255, 255, 255, 0.15);
+        }
+
+        canvas {
+            display: block;
+            background: #111122;
+            cursor: crosshair;
+        }
+
+        #ui {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            pointer-events: none;
+            font-size: 18px;
+            font-weight: 600;
+            text-shadow: 0 2px 8px rgba(0,0,0,0.8);
+            letter-spacing: 1px;
+        }
+
+        #score {
+            color: #4df;
+        }
+
+        #level {
+            color: #ff6b6b;
+        }
+
+        #message {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            font-size: 28px;
+            font-weight: bold;
+            background: rgba(0, 0, 0, 0.75);
+            padding: 24px 40px;
+            border-radius: 16px;
+            border: 2px solid rgba(255,255,255,0.2);
+            backdrop-filter: blur(6px);
+            display: none;
+            pointer-events: none;
+            white-space: pre-line;
+            line-height: 1.5;
+            text-shadow: 0 0 20px rgba(0,0,0,0.9);
+        }
+
+        #message.show {
+            display: block;
+        }
+
+        #restart-hint {
+            position: absolute;
+            bottom: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 13px;
+            color: rgba(255,255,255,0.5);
+            pointer-events: none;
+        }
+
+        #start-screen {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(10, 10, 30, 0.92);
+            backdrop-filter: blur(4px);
+            z-index: 10;
+            text-align: center;
+            padding: 20px;
+        }
+
+        #start-screen h1 {
+            font-size: 38px;
+            margin: 0 0 12px;
+            background: linear-gradient(90deg, #4df, #f4d, #ff6b6b);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            letter-spacing: 2px;
+        }
+
+        #start-screen p {
+            color: #aaa;
+            margin: 6px 0;
+            font-size: 15px;
+            max-width: 340px;
+            line-height: 1.6;
+        }
+
+        #start-btn {
+            margin-top: 22px;
+            padding: 14px 48px;
+            font-size: 20px;
+            font-weight: bold;
+            border: none;
+            border-radius: 50px;
+            background: linear-gradient(135deg, #4df, #a4f);
+            color: #000;
+            cursor: pointer;
+            transition: transform 0.15s, box-shadow 0.15s;
+            box-shadow: 0 0 30px rgba(68, 221, 255, 0.4);
+            letter-spacing: 1px;
+        }
+
+        #start-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 45px rgba(68, 221, 255, 0.7);
+        }
+
+        #start-btn:active {
+            transform: scale(0.96);
+        }
+
+        .controls-info {
+            margin-top: 18px;
+            font-size: 14px;
+            color: #888;
+            display: flex;
+            gap: 24px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .controls-info span {
+            background: rgba(255,255,255,0.07);
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <canvas id="gameCanvas" width="800" height="600"></canvas>
+
+        <div id="ui">
+            <span id="score">Счёт: 0</span>
+            <span id="level">Уровень: 1</span>
+        </div>
+
+        <div id="message"></div>
+        <div id="restart-hint">Нажми R чтобы начать заново</div>
+
+        <div id="start-screen">
+            <h1>УБЕГИ ОТ КВАДРАТА</h1>
+            <p>Управляй синим кругом мышью или стрелками.<br>Не дай красным квадратам коснуться тебя!</p>
+            <p style="color:#ff6b6b; font-size:14px;">Чем дольше живёшь — тем больше и быстрее они становятся.</p>
+            <button id="start-btn">ИГРАТЬ</button>
+            <div class="controls-info">
+                <span>🖱️ Мышь</span>
+                <span>⌨️ WASD / Стрелки</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            const canvas = document.getElementById('gameCanvas');
+            const ctx = canvas.getContext('2d');
+            const scoreEl = document.getElementById('score');
+            const levelEl = document.getElementById('level');
+            const messageEl = document.getElementById('message');
+            const startScreen = document.getElementById('start-screen');
+            const startBtn = document.getElementById('start-btn');
+
+            const W = canvas.width;
+            const H = canvas.height;
+
+            // ---------- ИГРОВОЕ СОСТОЯНИЕ ----------
+            let player = {
+                x: W / 2,
+                y: H / 2,
+                radius: 14,
+                speed: 6,
+                color: '#44ddff'
+            };
+
+            let enemies = [];
+            let keys = {};
+            let mouse = { x: W / 2, y: H / 2, active: false };
+
+            let score = 0;
+            let level = 1;
+            let timeAlive = 0;          // в секундах
+            let lastTimestamp = 0;
+            let running = false;
+            let gameOver = false;
+
+            let spawnTimer = 0;
+            let spawnInterval = 1.0;    // секунд между спавнами
+            let difficultyTimer = 0;
+
+            // Частицы
+            let particles = [];
+
+            // ---------- ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ----------
+            function rand(min, max) {
+                return Math.random() * (max - min) + min;
+            }
+
+            function dist(a, b) {
+                const dx = a.x - b.x;
+                const dy = a.y - b.y;
+                return Math.sqrt(dx * dx + dy * dy);
+            }
+
+            function clamp(v, min, max) {
+                return Math.max(min, Math.min(max, v));
+            }
+
+            // ---------- СОЗДАНИЕ ВРАГА ----------
+            function spawnEnemy() {
+                const size = rand(16, 26) + level * 1.5;    // размер растёт с уровнем
+                const speed = rand(1.2, 2.2) + level * 0.25; // скорость растёт
+
+                // Появление за пределами экрана
+                let x, y;
+                const side = Math.floor(Math.random() * 4);
+                const margin = 60;
+                if (side === 0) { x = rand(0, W); y = -margin; }
+                else if (side === 1) { x = W + margin; y = rand(0, H); }
+                else if (side === 2) { x = rand(0, W); y = H + margin; }
+                else { x = -margin; y = rand(0, H); }
+
+                enemies.push({
+                    x, y,
+                    size: Math.min(size, 48),
+                    speed: Math.min(speed, 5.5),
+                    color: `hsl(${rand(0, 30)}, 80%, 55%)`,
+                    angle: rand(0, Math.PI * 2)
+                });
+            }
+
+            // ---------- ЧАСТИЦЫ (эффект взрыва) ----------
+            function explode(x, y, color) {
+                for (let i = 0; i < 12; i++) {
+                    const a = rand(0, Math.PI * 2);
+                    const s = rand(2, 7);
+                    particles.push({
+                        x, y,
+                        vx: Math.cos(a) * s,
+                        vy: Math.sin(a) * s,
+                        life: 0.5,
+                        maxLife: 0.5,
+                        size: rand(2, 6),
+                        color: color || '#ff5555'
+                    });
+                }
+            }
+
+            // ---------- СБРОС ИГРЫ ----------
+            function resetGame() {
+                player.x = W / 2;
+                player.y = H / 2;
+                player.radius = 14;
+
+                enemies = [];
+                particles = [];
+                keys = {};
+                mouse.active = false;
+
+                score = 0;
+                level = 1;
+                timeAlive = 0;
+                spawnTimer = 0;
+                spawnInterval = 1.0;
+                difficultyTimer = 0;
+
+                gameOver = false;
+                running = true;
+                lastTimestamp = performance.now();
+
+                messageEl.classList.remove('show');
+                scoreEl.textContent = 'Счёт: 0';
+                levelEl.textContent = 'Уровень: 1';
+
+                // Начальный враг
+                spawnEnemy();
+            }
+
+            // ---------- ОБНОВЛЕНИЕ ----------
+            function update(dt) {
+                if (!running || gameOver) return;
+
+                timeAlive += dt;
+
+                // === Счёт и уровень ===
+                score += Math.floor(dt * 10 * (1 + level * 0.2));
+                scoreEl.textContent = 'Счёт: ' + score;
+
+                const newLevel = 1 + Math.floor(timeAlive / 8);
+                if (newLevel > level) {
+                    level = newLevel;
+                    levelEl.textContent = 'Уровень: ' + level;
+
+                    // Спавним бонусного врага при повышении уровня
+                    spawnEnemy();
+                    spawnEnemy();
+                }
+
+                // === Движение игрока ===
+                let dx = 0, dy = 0;
+                const speed = player.speed;
+
+                if (keys['ArrowLeft'] || keys['KeyA'] || keys['a'] || keys['ф']) dx -= 1;
+                if (keys['ArrowRight'] || keys['KeyD'] || keys['d'] || keys['в']) dx += 1;
+                if (keys['ArrowUp'] || keys['KeyW'] || keys['w'] || keys['ц']) dy -= 1;
+                if (keys['ArrowDown'] || keys['KeyS'] || keys['s'] || keys['ы']) dy += 1;
+
+                if (dx !== 0 || dy !== 0) {
+                    // Нормализация для равной скорости по диагонали
+                    const len = Math.sqrt(dx * dx + dy * dy);
+                    dx = (dx / len) * speed;
+                    dy = (dy / len) * speed;
+                    player.x += dx * dt * 60;
+                    player.y += dy * dt * 60;
+                    mouse.active = false; // клавиатура перебивает мышь
+                } else if (mouse.active) {
+                    // Плавное движение к мыши
+                    const mdx = mouse.x - player.x;
+                    const mdy = mouse.y - player.y;
+                    const mdist = Math.sqrt(mdx * mdx + mdy * mdy);
+                    if (mdist > 2) {
+                        const mspeed = Math.min(speed * 1.8, mdist * 6);
+                        player.x += (mdx / mdist) * mspeed * dt * 60;
+                        player.y += (mdy / mdist) * mspeed * dt * 60;
+                    }
+                }
+
+                // Ограничение игрока в пределах канваса
+                player.x = clamp(player.x, player.radius, W - player.radius);
+                player.y = clamp(player.y, player.radius, H - player.radius);
+
+                // === Спавн врагов ===
+                spawnTimer -= dt;
+                // Интервал спавна уменьшается со временем
+                spawnInterval = Math.max(0.25, 1.0 - level * 0.07);
+                if (spawnTimer <= 0) {
+                    spawnEnemy();
+                    spawnTimer = spawnInterval;
+                }
+
+                // === Обновление врагов ===
+                for (let i = enemies.length - 1; i >= 0; i--) {
+                    const e = enemies[i];
+
+                    // Движение к игроку
+                    const edx = player.x - e.x;
+                    const edy = player.y - e.y;
+                    const elen = Math.sqrt(edx * edx + edy * edy) || 1;
+
+                    e.x += (edx / elen) * e.speed * dt * 60;
+                    e.y += (edy / elen) * e.speed * dt * 60;
+
+                    // Лёгкое вращение для визуала
+                    e.angle += dt * 2;
+
+                    // Проверка столкновения (круг vs квадрат — упрощённо по расстоянию)
+                    const collisionDist = player.radius + e.size / 2;
+                    if (dist(player, e) < collisionDist) {
+                        // Игра окончена
+                        gameOver = true;
+                        running = false;
+                        explode(player.x, player.y, '#44ddff');
+                        explode(e.x, e.y, '#ff5555');
+                        showGameOver();
+                        return;
+                    }
+                }
+
+                // === Обновление частиц ===
+                for (let i = particles.length - 1; i >= 0; i--) {
+                    const p = particles[i];
+                    p.x += p.vx * dt * 60;
+                    p.y += p.vy * dt * 60;
+                    p.vx *= 0.96;
+                    p.vy *= 0.96;
+                    p.life -= dt;
+                    if (p.life <= 0) {
+                        particles.splice(i, 1);
+                    }
+                }
+            }
+
+            // ---------- ОТРИСОВКА ----------
+            function draw() {
+                // Фон с сеткой
+                ctx.fillStyle = '#0d0d1a';
+                ctx.fillRect(0, 0, W, H);
+
+                // Сетка
+                ctx.strokeStyle = 'rgba(100, 100, 200, 0.06)';
+                ctx.lineWidth = 1;
+                const gridSize = 50;
+                for (let x = 0; x < W; x += gridSize) {
+                    ctx.beginPath();
+                    ctx.moveTo(x, 0);
+                    ctx.lineTo(x, H);
+                    ctx.stroke();
+                }
+                for (let y = 0; y < H; y += gridSize) {
+                    ctx.beginPath();
+                    ctx.moveTo(0, y);
+                    ctx.lineTo(W, y);
+                    ctx.stroke();
+                }
+
+                // Враги (квадраты)
+                for (const e of enemies) {
+                    ctx.save();
+                    ctx.translate(e.x, e.y);
+                    ctx.rotate(e.angle * 0.15);
+                    ctx.shadowColor = '#ff3333';
+                    ctx.shadowBlur = 15;
+                    ctx.fillStyle = e.color;
+                    const s = e.size;
+                    ctx.fillRect(-s/2, -s/2, s, s);
+                    // Обводка
+                    ctx.shadowBlur = 0;
+                    ctx.strokeStyle = 'rgba(255,100,100,0.6)';
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(-s/2, -s/2, s, s);
+                    ctx.restore();
+                }
+
+                // Частицы
+                for (const p of particles) {
+                    const alpha = p.life / p.maxLife;
+                    ctx.globalAlpha = alpha;
+                    ctx.fillStyle = p.color;
+                    ctx.shadowColor = p.color;
+                    ctx.shadowBlur = 10;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size * alpha, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.shadowBlur = 0;
+                    ctx.globalAlpha = 1;
+                }
+
+                // Игрок (круг)
+                if (!gameOver) {
+                    ctx.shadowColor = '#44ddff';
+                    ctx.shadowBlur = 25;
+                    ctx.fillStyle = player.color;
+                    ctx.beginPath();
+                    ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Внутреннее свечение
+                    ctx.shadowBlur = 0;
+                    const grad = ctx.createRadialGradient(
+                        player.x, player.y, 0,
+                        player.x, player.y, player.radius
+                    );
+                    grad.addColorStop(0, 'rgba(255,255,255,0.9)');
+                    grad.addColorStop(0.5, 'rgba(100,230,255,0.5)');
+                    grad.addColorStop(1, 'rgba(0,150,255,0)');
+                    ctx.fillStyle = grad;
+                    ctx.beginPath();
+                    ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Обводка
+                    ctx.strokeStyle = 'rgba(200,240,255,0.9)';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.shadowBlur = 0;
+                }
+
+                // Индикатор направления к мыши
+                if (mouse.active && !gameOver) {
+                    ctx.strokeStyle = 'rgba(68, 221, 255, 0.3)';
+                    ctx.lineWidth = 1;
+                    ctx.setLineDash([4, 6]);
+                    ctx.beginPath();
+                    ctx.moveTo(player.x, player.y);
+                    ctx.lineTo(mouse.x, mouse.y);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+
+                    // Курсор
+                    ctx.fillStyle = 'rgba(68, 221, 255, 0.6)';
+                    ctx.beginPath();
+                    ctx.arc(mouse.x, mouse.y, 4, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            // ---------- GAME OVER ----------
+            function showGameOver() {
+                const bestKey = 'avoidSquare_best';
+                const best = parseInt(localStorage.getItem(bestKey) || '0');
+                if (score > best) {
+                    localStorage.setItem(bestKey, score);
+                }
+                const displayBest = Math.max(best, score);
+
+                messageEl.innerHTML =
+                    `💥 ИГРА ОКОНЧЕНА 💥<br><br>` +
+                    `Счёт: <span style="color:#4df">${score}</span><br>` +
+                    `Уровень: <span style="color:#ff6b6b">${level}</span><br>` +
+                    `Время: ${timeAlive.toFixed(1)} сек<br>` +
+                    `<span style="font-size:16px;color:#aaa">Рекорд: ${displayBest}</span><br><br>` +
+                    `<span style="font-size:16px;color:#888">Нажми R чтобы начать заново</span>`;
+                messageEl.classList.add('show');
+            }
+
+            // ---------- ИГРОВОЙ ЦИКЛ ----------
+            function gameLoop(timestamp) {
+                if (!lastTimestamp) lastTimestamp = timestamp;
+                let dt = (timestamp - lastTimestamp) / 1000;
+                lastTimestamp = timestamp;
+                dt = Math.min(dt, 0.05); // защита от больших скачков
+
+                update(dt);
+                draw();
+
+                requestAnimationFrame(gameLoop);
+            }
+
+            // ---------- УПРАВЛЕНИЕ ----------
+            document.addEventListener('keydown', (e) => {
+                keys[e.code] = true;
+                keys[e.key] = true;
+
+                // Рестарт по R
+                if ((e.code === 'KeyR' || e.key === 'r' || e.key === 'R' || e.key === 'к' || e.key === 'К') && gameOver) {
+                    resetGame();
+                }
+
+                // Предотвращаем прокрутку страницы стрелками и пробелом
+                if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) {
+                    e.preventDefault();
+                }
+            });
+
+            document.addEventListener('keyup', (e) => {
+                keys[e.code] = false;
+                keys[e.key] = false;
+            });
+
+            canvas.addEventListener('mousemove', (e) => {
+                const rect = canvas.getBoundingClientRect();
+                // Учитываем возможное масштабирование через CSS (маловероятно, но на всякий случай)
+                const scaleX = canvas.width / rect.width;
+                const scaleY = canvas.height / rect.height;
+                mouse.x = (e.clientX - rect.left) * scaleX;
+                mouse.y = (e.clientY - rect.top) * scaleY;
+                mouse.active = true;
+            });
+
+            canvas.addEventListener('mouseleave', () => {
+                mouse.active = false;
+            });
+
+            // Тач-управление (для мобильных)
+            canvas.addEventListener('touchmove', (e) => {
+                e.preventDefault();
+                const rect = canvas.getBoundingClientRect();
+                const touch = e.touches[0];
+                const scaleX = canvas.width / rect.width;
+                const scaleY = canvas.height / rect.height;
+                mouse.x = (touch.clientX - rect.left) * scaleX;
+                mouse.y = (touch.clientY - rect.top) * scaleY;
+                mouse.active = true;
+            }, { passive: false });
+
+            canvas.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                const rect = canvas.getBoundingClientRect();
+                const touch = e.touches[0];
+                const scaleX = canvas.width / rect.width;
+                const scaleY = canvas.height / rect.height;
+                mouse.x = (touch.clientX - rect.left) * scaleX;
+                mouse.y = (touch.clientY - rect.top) * scaleY;
+                mouse.active = true;
+            }, { passive: false });
+
+            canvas.addEventListener('touchend', () => {
+                mouse.active = false;
+            });
+
+            // Старт игры
+            startBtn.addEventListener('click', () => {
+                startScreen.style.display = 'none';
+                resetGame();
+            });
+
+            // Запускаем цикл
+            requestAnimationFrame(gameLoop);
+
+            // Показываем стартовый экран
+            startScreen.style.display = 'flex';
+            messageEl.classList.remove('show');
+        })();
+    </script>
+</body>
+</html>
