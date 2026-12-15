@@ -2,31 +2,31 @@
   {
     "title": "кс",
     "desc": "кс",
-    "image": "imgs/cs.jpg",
+    "image": "imgs/cs.png",
     "code": ""
   },
   {
     "title": "гонки",
     "desc": "гонки",
-    "image": "imgs/races.jpg",
+    "image": "imgs/races.png",
     "code": ""
   },
   {
     "title": "убеги от квадрата",
     "desc": "убеги от квадрата",
-    "image": "imgs/square.jpg",
+    "image": "imgs/square.png",
     "code": ""
   },
   {
     "title": "квантовый резонанс",
     "desc": "квантовый резонанс",
-    "image": "imgs/quantum.jpg",
+    "image": "imgs/quantum.png",
     "code": ""
   },
   {
     "title": "Космический защитник",
     "desc": "Космический защитник",
-    "image": "imgs/space.jpg",
+    "image": "imgs/space.png",
     "code": ""
   }
 ]
