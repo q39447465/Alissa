@@ -3,30 +3,30 @@
     "title": "кс",
     "desc": "кс",
     "image": "imgs/cs.png",
-    "code": ""
+    "link": "games/cs.html"
   },
   {
     "title": "гонки",
     "desc": "гонки",
     "image": "imgs/races.png",
-    "code": ""
+    "link": "games/races.html"
   },
   {
     "title": "убеги от квадрата",
     "desc": "убеги от квадрата",
     "image": "imgs/square.png",
-    "code": ""
+    "link": "games/square.html"
   },
   {
     "title": "квантовый резонанс",
     "desc": "квантовый резонанс",
     "image": "imgs/quantum.png",
-    "code": ""
+    "link": "games/quantum.html"
   },
   {
     "title": "Космический защитник",
     "desc": "Космический защитник",
     "image": "imgs/space.png",
-    "code": ""
+    "link": "games/space.html"
   }
 ]
