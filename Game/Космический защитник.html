@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Игра</title>
+<style>
+  body { margin: 0; background: #000; display: flex; justify-content: center; align-items: center; height: 100vh; overflow: hidden; font-family: sans-serif; color: white; }
+  #game-box { position: relative; width: 800px; height: 600px; border: 2px solid #333; }
+  canvas { display: block; background: #000; }
+  #start-screen {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0, 0, 0, 0.9); display: flex; flex-direction: column;
+    justify-content: center; align-items: center; z-index: 10; text-align: center;
+  }
+  h1 { color: #6cf; font-size: 48px; margin-bottom: 10px; }
+  p { color: #ccc; font-size: 18px; margin-bottom: 30px; }
+  button {
+    padding: 15px 60px; font-size: 24px; font-weight: bold; background: #6cf;
+    color: #000; border: none; border-radius: 10px; cursor: pointer; transition: 0.2s;
+  }
+  button:hover { background: #fff; transform: scale(1.1); }
+  #hud { position: absolute; top: 15px; left: 20px; right: 20px; display: flex; justify-content: space-between; font-size: 22px; font-weight: bold; pointer-events: none; }
+</style>
+</head>
+<body>
+
+<div id="game-box">
+  <canvas id="canvas" width="800" height="600"></canvas>
+  
+  <div id="hud">
+    <span id="score" style="color: #6cf;">Счёт: 0</span>
+    <span id="lives" style="color: #f55;">Жизни: 3</span>
+  </div>
+
+  <div id="start-screen">
+    <h1>КОСМИЧЕСКИЙ ЗАЩИТНИК</h1>
+    <p>Управление: Мышь / A, D (Стрелки)<br>Стрельба: Пробел / Клик мыши</p>
+    <button id="start-btn">ИГРАТЬ</button>
+  </div>
+</div>
+
+<script>
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  const startScreen = document.getElementById('start-screen');
+  const startBtn = document.getElementById('start-btn');
+  const scoreText = document.getElementById('score');
+  const livesText = document.getElementById('lives');
+
+  let player, bullets, enemies, score, lives, isGameOver, mouseX;
+
+  function startGame() {
+    player = { x: 400, y: 550 };
+    bullets = [];
+    enemies = [];
+    score = 0;
+    lives = 3;
+    isGameOver = false;
+    mouseX = 400;
+    
+    scoreText.innerText = "Счёт: 0";
+    livesText.innerText = "Жизни: 3";
+    startScreen.style.display = 'none';
+    
+    // Очищаем экран перед стартом
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, 800, 600);
+    
+    requestAnimationFrame(gameLoop);
+  }
+
+  function gameLoop() {
+    if (isGameOver) return;
+
+    // --- ЛОГИКА ---
+    
+    // Движение игрока (плавное следование за мышью)
+    player.x += (mouseX - player.x) * 0.2;
+    if (player.x < 20) player.x = 20;
+    if (player.x > 780) player.x = 780;
+
+    // Пули
+    for (let i = bullets.length - 1; i >= 0; i--) {
+      bullets[i].y -= 12;
+      if (bullets[i].y < -20) bullets.splice(i, 1);
+    }
+
+    // Спавн врагов
+    if (Math.random() < 0.035) {
+      enemies.push({
+        x: Math.random() * 760 + 20,
+        y: -30,
+        size: Math.random() * 20 + 20,
+        speed: Math.random() * 2 + 2
+      });
+    }
+
+    // Движение врагов и коллизии
+    for (let i = enemies.length - 1; i >= 0; i--) {
+      let e = enemies[i];
+      e.y += e.speed;
+
+      // Попадание в корабль
+      if (e.y > 520 && e.y < 580 && Math.abs(e.x - player.x) < (e.size / 2 + 20)) {
+        enemies.splice(i, 1);
+        lives--;
+        livesText.innerText = "Жизни: " + lives;
+        if (lives <= 0) endGame();
+        continue;
+      }
+
+      // Враг улетел вниз
+      if (e.y > 620) {
+        enemies.splice(i, 1);
+        continue;
+      }
+
+      // Попадание пули
+      for (let j = bullets.length - 1; j >= 0; j--) {
+        let b = bullets[j];
+        if (Math.abs(b.x - e.x) < e.size / 2 && Math.abs(b.y - e.y) < e.size / 2) {
+          bullets.splice(j, 1);
+          enemies.splice(i, 1);
+          score += 10;
+          scoreText.innerText = "Счёт: " + score;
+          break;
+        }
+      }
+    }
+
+    // --- ОТРИСОВКА ---
+    ctx.fillStyle = '#050510';
+    ctx.fillRect(0, 0, 800, 600);
+
+    // Корабль
+    ctx.fillStyle = '#6cf';
+    ctx.beginPath();
+    ctx.moveTo(player.x, player.y - 25);
+    ctx.lineTo(player.x + 18, player.y + 15);
+    ctx.lineTo(player.x - 18, player.y + 15);
+    ctx.fill();
+
+    // Пули
+    ctx.fillStyle = '#fff';
+    bullets.forEach(b => ctx.fillRect(b.x - 2, b.y, 4, 10));
+
+    // Враги
+    ctx.fillStyle = '#f55';
+    enemies.forEach(e => {
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, e.size / 2, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    requestAnimationFrame(gameLoop);
+  }
+
+  function endGame() {
+    isGameOver = true;
+    ctx.fillStyle = 'rgba(0,0,0,0.8)';
+    ctx.fillRect(0, 0, 800, 600);
+    ctx.fillStyle = '#f55';
+    ctx.font = '40px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('ИГРА ОКОНЧЕНА', 400, 280);
+    
+    setTimeout(() => {
+      startScreen.style.display = 'flex';
+      startBtn.innerText = 'ЗАНОВО';
+    }, 1500);
+  }
+
+  // --- УПРАВЛЕНИЕ ---
+  startBtn.addEventListener('click', startGame);
+
+  window.addEventListener('mousemove', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    if (!isGameOver) mouseX = e.clientX - rect.left;
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space') {
+      e.preventDefault();
+      if (!isGameOver) bullets.push({ x: player.x, y: player.y - 20 });
+    }
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') mouseX -= 50;
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') mouseX += 50;
+  });
+
+  window.addEventListener('mousedown', () => {
+    if (!isGameOver && startScreen.style.display === 'none') {
+      bullets.push({ x: player.x, y: player.y - 20 });
+    }
+  });
+</script>
+</body>
+</html>
