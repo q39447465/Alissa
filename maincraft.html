@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minecraft-like 3D</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { overflow: hidden; font-family: 'Segoe UI', Arial, sans-serif; background: #87CEEB; user-select: none; }
+        canvas { display: block; }
+
+        /* Стиль для кнопки maincraft */
+        .header {
+            position: fixed; top: 10px; left: 10px; z-index: 1000;
+        }
+        .btn-maincraft {
+            display: inline-block;
+            padding: 8px 16px;
+            background: #6b6b6b; 
+            color: white; 
+            text-decoration: none;
+            font-weight: bold; 
+            font-size: 14px;
+            font-family: monospace;
+            border: 2px solid #333;
+            box-shadow: inset -2px -2px 0 #3f3f3f, inset 2px 2px 0 #a0a0a0;
+            cursor: pointer;
+            text-transform: uppercase;
+        }
+        .btn-maincraft:hover {
+            background: #7b7b7b;
+            color: #ffff55; /* Желтый цвет при наведении */
+        }
+        .btn-maincraft:active {
+            box-shadow: inset 2px 2px 0 #3f3f3f, inset -2px -2px 0 #a0a0a0;
+        }
+
+        #crosshair { position: fixed; top: 50%; left: 50%; width: 22px; height: 22px; transform: translate(-50%, -50%); pointer-events: none; z-index: 10; }
+        #crosshair::before, #crosshair::after { content: ''; position: absolute; background: white; box-shadow: 0 0 2px rgba(0,0,0,0.8); }
+        #crosshair::before { left: 10px; top: 0; width: 2px; height: 22px; }
+        #crosshair::after { top: 10px; left: 0; height: 2px; width: 22px; }
+        #crosshair .dot { position: absolute; top: 50%; left: 50%; width: 3px; height: 3px; background: #ff2222; border-radius: 50%; transform: translate(-50%, -50%); box-shadow: 0 0 2px black; }
+
+        #breakProgress { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 60px; height: 60px; pointer-events: none; z-index: 11; display: none; }
+        .bp-track { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(rgba(255,255,255,0.9) 0deg, rgba(255,255,255,0.9) var(--angle, 0deg), rgba(0,0,0,0.3) var(--angle, 0deg), rgba(0,0,0,0.3) 360deg); opacity: 0.85; mask: radial-gradient(circle, transparent 55%, black 56%); -webkit-mask: radial-gradient(circle, transparent 55%, black 56%); }
+
+        #hotbar { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 2px; background: rgba(0,0,0,0.4); padding: 4px; border-radius: 4px; z-index: 10; }
+        .slot { width: 56px; height: 56px; background: rgba(139,139,139,0.55); border: 2px solid rgba(80,80,80,0.9); border-radius: 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: white; cursor: pointer; transition: all 0.1s; position: relative; box-shadow: inset 0 0 6px rgba(0,0,0,0.4); }
+        .slot.active { border-color: white; box-shadow: 0 0 0 2px white, inset 0 0 6px rgba(0,0,0,0.4); }
+        .slot .icon { width: 34px; height: 34px; border-radius: 2px; display: flex; align-items: center; justify-content: center; font-size: 22px; line-height: 1; image-rendering: pixelated; }
+        .slot .count { position: absolute; bottom: 1px; right: 4px; font-weight: bold; text-shadow: 1px 1px 2px black; font-size: 13px; color: white; }
+        .slot .dur { position: absolute; bottom: 2px; left: 2px; right: 2px; height: 4px; background: #222; border-radius: 2px; overflow: hidden; }
+        .slot .dur-fill { height: 100%; background: #4ade80; }
+
+        #bottomStats { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); display: flex; gap: 20px; z-index: 10; pointer-events: none; }
+        .stat-row { display: flex; gap: 1px; }
+        .heart, .food { width: 18px; height: 18px; font-size: 16px; line-height: 18px; text-align: center; filter: drop-shadow(1px 1px 1px black); }
+        #foodRow { flex-direction: row-reverse; }
+
+        #info { position: fixed; top: 10px; left: 130px; z-index: 10; background: rgba(0,0,0,0.55); color: white; padding: 8px 14px; border-radius: 6px; font-size: 12px; line-height: 1.5; }
+        #fps { position: fixed; top: 10px; right: 10px; z-index: 10; background: rgba(0,0,0,0.55); color: #4ade80; padding: 6px 12px; border-radius: 6px; font-size: 13px; font-weight: bold; }
+        #daynight { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.55); color: white; padding: 6px 16px; border-radius: 16px; font-size: 13px; z-index: 10; }
+
+        #saveControls { position: fixed; top: 55px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; z-index: 15; }
+        #saveControls button { background: rgba(0,0,0,0.65); color: white; border: 1px solid rgba(255,255,255,0.3); padding: 6px 12px; border-radius: 5px; cursor: pointer; font-size: 12px; }
+        #saveControls button:hover { background: rgba(0,0,0,0.85); }
+        #saveControls .save-btn { background: rgba(34, 197, 94, 0.8); }
+        #saveControls .load-btn { background: rgba(59, 130, 246, 0.8); }
+        #saveControls .reset-btn { background: rgba(239, 68, 68, 0.8); }
+
+        #inventory { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: none; align-items: center; justify-content: center; z-index: 50; overflow-y: auto; padding: 20px; }
+        #inventory.open { display: flex; }
+        .inv-panel { background: #c6c6c6; border: 4px solid #555; border-radius: 8px; padding: 20px; box-shadow: 0 10px 40px rgba(0,0,0,0.6); max-height: 92vh; overflow-y: auto; }
+        .inv-title { font-size: 18px; font-weight: bold; color: #333; margin-bottom: 12px; text-align: center; }
+        .inv-section { margin-bottom: 16px; }
+        .inv-label { font-size: 13px; color: #333; margin-bottom: 6px; font-weight: 600; }
+        .inv-grid { display: grid; gap: 2px; background: #8b8b8b; padding: 4px; border-radius: 3px; }
+        .inv-grid.hotbar-grid { grid-template-columns: repeat(9, 56px); }
+        .inv-grid.main-grid { grid-template-columns: repeat(9, 56px); }
+        .inv-slot { width: 56px; height: 56px; background: #8b8b8b; border: 2px solid #373737; box-shadow: inset 2px 2px 0 #5a5a5a, inset -2px -2px 0 #b0b0b0; display: flex; align-items: center; justify-content: center; position: relative; cursor: pointer; }
+        .inv-slot:hover { background: #9b9b9b; }
+        .inv-slot .icon { width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; font-size: 22px; image-rendering: pixelated; }
+        .inv-slot .count { position: absolute; bottom: 1px; right: 4px; font-weight: bold; text-shadow: 1px 1px 2px black; font-size: 13px; color: white; }
+        .inv-slot .dur { position: absolute; bottom: 2px; left: 2px; right: 2px; height: 4px; background: #222; border-radius: 2px; overflow: hidden; }
+        .inv-slot .dur-fill { height: 100%; }
+
+        .recipes-list { display: grid; grid-template-columns: repeat(auto-fill, 64px); gap: 6px; max-height: 160px; overflow-y: auto; padding: 4px; background: #8b8b8b; border-radius: 3px; }
+        .recipe-btn { width: 64px; height: 64px; background: #8b8b8b; border: 2px solid #373737; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; font-size: 9px; color: #333; text-align: center; padding: 2px; }
+        .recipe-btn:hover { background: #9b9b9b; }
+        .recipe-btn .r-icon { font-size: 22px; image-rendering: pixelated; }
+        .recipe-btn .r-name { font-size: 8px; margin-top: 1px; line-height: 1; }
+        .recipe-btn.can { border-color: #2a7d2a; background: #a8d8a8; }
+        .recipe-btn.cant { opacity: 0.5; }
+
+        #texEditor { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: none; align-items: center; justify-content: center; z-index: 80; padding: 20px; }
+        #texEditor.open { display: flex; }
+        .tex-panel { background: #2a2a2a; border: 3px solid #555; border-radius: 10px; padding: 20px; color: white; max-width: 92vw; max-height: 92vh; overflow-y: auto; }
+        .tex-panel h2 { font-size: 20px; margin-bottom: 14px; color: #4ade80; text-align: center; }
+        .tex-layout { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; }
+        .tex-list { display: flex; flex-direction: column; gap: 4px; max-height: 400px; overflow-y: auto; min-width: 200px; background: #1a1a1a; padding: 8px; border-radius: 6px; }
+        .tex-list-item { display: flex; align-items: center; gap: 8px; padding: 4px 8px; background: #333; border-radius: 4px; cursor: pointer; border: 2px solid transparent; }
+        .tex-list-item:hover { background: #444; }
+        .tex-list-item.active { border-color: #4ade80; background: #2a4a2a; }
+        .tex-list-item img { width: 32px; height: 32px; border: 1px solid #555; image-rendering: pixelated; }
+        .tex-list-item span { font-size: 13px; }
+        .tex-canvas-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+        #texCanvas { image-rendering: pixelated; cursor: crosshair; border: 2px solid #555; border-radius: 4px; background: #111; width: 384px; height: 384px; }
+        .tex-controls { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; }
+        .tex-controls input[type="color"] { width: 40px; height: 32px; border: none; cursor: pointer; border-radius: 4px; }
+        .tex-controls button, .tex-buttons button { padding: 8px 14px; background: #444; color: white; border: 1px solid #666; border-radius: 5px; cursor: pointer; font-size: 13px; }
+        .tex-controls button:hover, .tex-buttons button:hover { background: #555; }
+        .tex-controls button.active { background: #22c55e; border-color: #22c55e; }
+        .tex-buttons { display: flex; gap: 10px; justify-content: center; margin-top: 16px; flex-wrap: wrap; }
+        .tex-buttons .save { background: #22c55e !important; border-color: #16a34a !important; font-weight: bold; }
+        .tex-buttons .reset { background: #ef4444 !important; border-color: #dc2626 !important; }
+        .tex-io-buttons { display: flex; gap: 10px; justify-content: center; margin-top: 12px; flex-wrap: wrap; }
+        .tex-io-buttons button { padding: 8px 14px; border: none; border-radius: 5px; cursor: pointer; font-size: 13px; font-weight: bold; color: white; }
+        .tex-io-buttons .download { background: #3b82f6; }
+        .tex-io-buttons .upload { background: #8b5cf6; }
+        .tex-io-buttons button:hover { opacity: 0.85; }
+        #texClose { position: absolute; top: 20px; right: 30px; font-size: 32px; cursor: pointer; color: white; background: none; border: none; }
+        #texBtn { position: fixed; top: 10px; right: 90px; z-index: 10; background: rgba(34, 197, 94, 0.85); color: white; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: bold; }
+        #texBtn:hover { background: rgba(34, 197, 94, 1); }
+
+        #startScreen { position: fixed; inset: 0; background: linear-gradient(135deg, #1a1a2e, #16213e); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 100; color: white; text-align: center; padding: 20px; }
+        #startScreen h1 { font-size: 56px; margin-bottom: 16px; background: linear-gradient(135deg, #4ade80, #22d3ee); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        #startScreen p { font-size: 15px; margin: 6px 0; color: #aaa; }
+        #startBtn { margin-top: 25px; padding: 16px 50px; font-size: 20px; font-weight: bold; background: linear-gradient(135deg, #22c55e, #16a34a); color: white; border: none; border-radius: 10px; cursor: pointer; box-shadow: 0 6px 20px rgba(34, 197, 94, 0.4); }
+        #startBtn:hover { transform: translateY(-2px); }
+        .controls-grid { display: grid; grid-template-columns: auto auto; gap: 6px 30px; margin: 20px 0; text-align: left; font-size: 13px; background: rgba(255,255,255,0.05); padding: 16px 28px; border-radius: 10px; }
+        .controls-grid b { color: #4ade80; }
+
+        #message { position: fixed; top: 28%; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.85); color: white; padding: 12px 26px; border-radius: 8px; font-size: 16px; opacity: 0; pointer-events: none; transition: opacity 0.3s; z-index: 60; }
+        #message.show { opacity: 1; }
+        #loading { position: fixed; inset: 0; background: #111; z-index: 200; display: none; align-items: center; justify-content: center; color: white; font-size: 22px; flex-direction: column; gap: 20px; }
+        #loading .spinner { width: 50px; height: 50px; border: 4px solid #333; border-top-color: #4ade80; border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .tooltip { position: fixed; pointer-events: none; background: rgba(16,0,16,0.95); color: white; padding: 4px 8px; border-radius: 3px; font-size: 12px; z-index: 1000; display: none; border: 1px solid #555; }
+    </style>
+</head>
+<body>
+
+<!-- Ваша добавленная кнопка -->
+<header class="header">
+    <a href="index.html" class="btn-maincraft">Главная</a>
+</header>
+
+<div id="startScreen">
+  <h1>⛏️ MINECRAFT-LIKE</h1>
+  <p>Добывай · Крафти · Строй · Рисуй текстуры</p>
+  <div class="controls-grid">
+    <b>WASD</b><span>Движение</span>
+    <b>Мышь</b><span>Обзор</span>
+    <b>ЛКМ (зажать)</b><span>Ломать блок</span>
+    <b>ПКМ</b><span>Поставить / посадить / съесть</span>
+    <b>Пробел</b><span>Прыжок</span>
+    <b>Shift</b><span>Бег</span>
+    <b>1-9 / колесо</b><span>Выбор в хотбаре</span>
+    <b>E</b><span>Инвентарь (2×2 крафт)</span>
+    <b>T</b><span>Редактор текстур</span>
+    <b>ESC</b><span>Пауза</span>
+  </div>
+  <button id="startBtn">ИГРАТЬ</button>
+</div>
+
+<div id="crosshair" style="display:none;"><div class="dot"></div></div>
+<div id="breakProgress"><div class="bp-track"></div></div>
+
+<div id="bottomStats" style="display:none;">
+  <div id="healthRow" class="stat-row"></div>
+  <div id="foodRow" class="stat-row"></div>
+</div>
+
+<div id="hotbar" style="display:none;"></div>
+<div id="info" style="display:none;"></div>
+<div id="daynight" style="display:none;"></div>
+<div id="fps" style="display:none;">FPS: 0</div>
+<button id="texBtn" style="display:none;">🎨 Текстуры (T)</button>
+<div id="message"></div>
+<div class="tooltip" id="tooltip"></div>
+
+<div id="saveControls" style="display:none;">
+  <button class="save-btn" id="saveBtn">💾 Сохранить</button>
+  <button class="load-btn" id="loadBtn">📂 Загрузить</button>
+  <button class="reset-btn" id="resetSaveBtn">🗑️ Сброс</button>
+</div>
+
+<div id="inventory">
+  <div class="inv-panel">
+    <div class="inv-title" id="invTitle">🎒 Инвентарь (2×2)</div>
+    <div class="inv-section">
+      <div class="inv-label">Доступные рецепты (клик = скрафтить)</div>
+      <div class="recipes-list" id="recipesList"></div>
+    </div>
+    <div class="inv-section">
+      <div class="inv-label">Инвентарь (27 слотов)</div>
+      <div class="inv-grid main-grid" id="mainGrid"></div>
+    </div>
+    <div class="inv-section">
+      <div class="inv-label">Хотбар</div>
+      <div class="inv-grid hotbar-grid" id="invHotbar"></div>
+    </div>
+  </div>
+</div>
+
+<div id="texEditor">
+  <div class="tex-panel">
+    <button id="texClose">×</button>
+    <h2>🎨 Редактор текстур</h2>
+    <div class="tex-layout">
+      <div class="tex-list" id="texList"></div>
+      <div class="tex-canvas-wrap">
+        <canvas id="texCanvas" width="16" height="16"></canvas>
+        <div class="tex-controls">
+          <input type="color" id="texColor" value="#ffffff">
+          <button id="texEraser">🧽 Ластик</button>
+          <button id="texFill">🪣 Заливка</button>
+          <button id="texPicker">💧 Пипетка</button>
+          <button id="texClear">🗑️ Очистить</button>
+        </div>
+      </div>
+    </div>
+    <div class="tex-buttons">
+      <button class="save" id="texSave">💾 Сохранить текстуру</button>
+      <button class="reset" id="texReset">↺ Сбросить всё</button>
+      <button id="texResetOne">↺ Сбросить эту</button>
+    </div>
+    <div class="tex-io-buttons">
+      <button class="download" id="texDownload">⬇️ Скачать .json</button>
+      <button class="upload" id="texUpload">⬆️ Загрузить .json</button>
+    </div>
+    <input type="file" id="texFileInput" accept=".json" style="display:none;">
+  </div>
+</div>
+
+<div id="loading"><div class="spinner"></div><div>Генерация мира...</div></div>
+
+<script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+<script>
+// ================= КОНСТАНТЫ =================
+const WORLD_SIZE = 96;
+const WORLD_HEIGHT = 32;
+const REACH = 5;
+const GRAVITY = -28;
+const JUMP_SPEED = 8.5;
+const WALK_SPEED = 4.5;
+const RUN_SPEED = 7;
+const PLAYER_RADIUS = 0.3;
+const PLAYER_HEIGHT = 2.0;    
+const EYE_HEIGHT = 1.62;      
+const MAX_INSTANCES = 200000;
+const TEX_SIZE = 16;
+const STORAGE_KEY = 'mc3d_textures_v1';
+const SAVE_KEY = 'mc3d_save_v1';
+const DAY_CYCLE_SPEED = 0.00083;
+
+const BLOCK_TYPES = {
+  grass:  { name: 'Трава',    color: 0x4caf50, hardness: 0.6 },
+  dirt:   { name: 'Земля',    color: 0x8b5a2b, hardness: 0.5 },
+  stone:  { name: 'Камень',   color: 0x808080, hardness: 1.5, requiresPickaxe: true },
+  wood:   { name: 'Дерево',   color: 0x6b4423, hardness: 1.0 },
+  leaves: { name: 'Листва',   color: 0x2e7d32, hardness: 0.2, dropSapling: 0.05, dropApple: 0.005, dropStick: 0.02 },
+  sand:   { name: 'Песок',    color: 0xf4d03f, hardness: 0.5, gravity: true },
+  planks: { name: 'Доски',    color: 0xc19a6b, hardness: 1.0 },
+  coal:   { name: 'Уголь',    color: 0x2a2a2a, hardness: 2.5, requiresPickaxe: true },
+  cobble: { name: 'Булыжник', color: 0x666666, hardness: 1.8, requiresPickaxe: true },
+};
+
+const ITEMS = {
+  stick:         { name: 'Палка',        icon: '🥢', maxStack: 64, type: 'item' },
+  sapling:       { name: 'Саженец',      icon: '🌱', maxStack: 64, type: 'item' },
+  apple:         { name: 'Яблоко',       icon: '🍎', maxStack: 64, type: 'food', hunger: 4 },
+  wood_pickaxe:  { name: 'Дерев. кирка', icon: '⛏️', maxStack: 1, type: 'tool', tool: 'pickaxe', level: 1, durability: 59 },
+  stone_pickaxe: { name: 'Кам. кирка',   icon: '⛏️', maxStack: 1, type: 'tool', tool: 'pickaxe', level: 2, durability: 131 },
+  wood_axe:      { name: 'Дерев. топор', icon: '🪓', maxStack: 1, type: 'tool', tool: 'axe', level: 1, durability: 59 },
+  stone_axe:     { name: 'Кам. топор',   icon: '🪓', maxStack: 1, type: 'tool', tool: 'axe', level: 2, durability: 131 },
+  wood_shovel:   { name: 'Дерев. лопата',icon: '🥄', maxStack: 1, type: 'tool', tool: 'shovel', level: 1, durability: 59 },
+  stone_shovel:  { name: 'Кам. лопата',  icon: '🥄', maxStack: 1, type: 'tool', tool: 'shovel', level: 2, durability: 131 },
+  crafting_table:{ name: 'Верстак',      icon: '🟫', maxStack: 1, type: 'block', block: 'planks' },
+};
+
+const RECIPES = [
+  { result: { id: 'planks', count: 4 }, ingredients: { wood: 1 }, small: true },
+  { result: { id: 'stick', count: 4 }, ingredients: { planks: 2 }, small: true },
+  { result: { id: 'crafting_table', count: 1 }, ingredients: { planks: 4 }, small: true },
+  { result: { id: 'wood_pickaxe', count: 1 }, ingredients: { planks: 3, stick: 2 } },
+  { result: { id: 'wood_axe', count: 1 }, ingredients: { planks: 3, stick: 2 } },
+  { result: { id: 'wood_shovel', count: 1 }, ingredients: { planks: 1, stick: 2 } },
+  { result: { id: 'cobble', count: 1 }, ingredients: { stone: 1 } },
+  { result: { id: 'stone_pickaxe', count: 1 }, ingredients: { cobble: 3, stick: 2 } },
+  { result: { id: 'stone_axe', count: 1 }, ingredients: { cobble: 3, stick: 2 } },
+  { result: { id: 'stone_shovel', count: 1 }, ingredients: { cobble: 1, stick: 2 } },
+];
+
+// ================= ТЕКСТУРЫ =================
+const textureStore = {};
+
+function defaultColorFor(id) {
+  if (BLOCK_TYPES[id]) return '#' + BLOCK_TYPES[id].color.toString(16).padStart(6,'0');
+  return '#888888';
+}
+
+function makeDefaultTexture(id) {
+  const c = document.createElement('canvas');
+  c.width = TEX_SIZE; c.height = TEX_SIZE;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = defaultColorFor(id);
+  ctx.fillRect(0, 0, TEX_SIZE, TEX_SIZE);
+  for (let y = 0; y < TEX_SIZE; y++) for (let x = 0; x < TEX_SIZE; x++) {
+    if (Math.random() < 0.25) {
+      const px = ctx.getImageData(x, y, 1, 1).data;
+      const d = (Math.random() * 40 - 20) | 0;
+      ctx.fillStyle = `rgb(${Math.max(0,Math.min(255,px[0]+d))},${Math.max(0,Math.min(255,px[1]+d))},${Math.max(0,Math.min(255,px[2]+d))})`;
+      ctx.fillRect(x, y, 1, 1);
+    }
+  }
+  if (id === 'grass') { ctx.fillStyle = '#66bb6a'; for (let i=0;i<20;i++) ctx.fillRect((Math.random()*TEX_SIZE)|0,(Math.random()*TEX_SIZE)|0,1,1); }
+  if (id === 'wood') { ctx.fillStyle = '#4a2f1a'; for (let i=2;i<TEX_SIZE;i+=4) ctx.fillRect(0,i,TEX_SIZE,1); }
+  if (id === 'planks') { ctx.fillStyle = '#8a6a45'; for (let i=3;i<TEX_SIZE;i+=4) ctx.fillRect(0,i,TEX_SIZE,1); ctx.fillRect(0,0,1,TEX_SIZE); ctx.fillRect(8,0,1,TEX_SIZE); }
+  if (id === 'stone' || id === 'cobble') { ctx.fillStyle='rgba(0,0,0,0.2)'; for(let i=0;i<30;i++){ctx.fillRect((Math.random()*TEX_SIZE)|0,(Math.random()*TEX_SIZE)|0,(Math.random()*3)|0,(Math.random()*3)|0);} }
+  if (id === 'leaves') { for(let i=0;i<50;i++){ctx.fillStyle=Math.random()<0.5?'#1b5e20':'#43a047';ctx.fillRect((Math.random()*TEX_SIZE)|0,(Math.random()*TEX_SIZE)|0,1,1);} }
+  if (id === 'sand') { ctx.fillStyle='#e6c34a'; for(let i=0;i<25;i++) ctx.fillRect((Math.random()*TEX_SIZE)|0,(Math.random()*TEX_SIZE)|0,1,1); }
+  if (id === 'coal') { ctx.fillStyle='#111'; for(let i=0;i<20;i++) ctx.fillRect((Math.random()*TEX_SIZE)|0,(Math.random()*TEX_SIZE)|0,2,2); }
+  if (id === 'dirt') { ctx.fillStyle='#6b3f1d'; for(let i=0;i<25;i++) ctx.fillRect((Math.random()*TEX_SIZE)|0,(Math.random()*TEX_SIZE)|0,1,1); }
+  return c;
+}
+
+function loadTextureStore() {
+  let saved = {};
+  try { const s = localStorage.getItem(STORAGE_KEY); if (s) saved = JSON.parse(s); } catch(e){}
+  const allIds = [...Object.keys(BLOCK_TYPES), ...Object.keys(ITEMS)];
+  for (const id of allIds) {
+    const c = document.createElement('canvas');
+    c.width = TEX_SIZE; c.height = TEX_SIZE;
+    const ctx = c.getContext('2d');
+    if (saved[id]) {
+      const img = new Image();
+      img.onload = () => { ctx.drawImage(img, 0, 0); updateAllTextureMaterials(); };
+      img.src = saved[id];
+    } else {
+      const def = makeDefaultTexture(id);
+      ctx.drawImage(def, 0, 0);
+    }
+    textureStore[id] = { canvas: c, ctx };
+  }
+  setTimeout(updateAllTextureMaterials, 200);
+}
+
+function saveTextureToStorage(id) {
+  try {
+    const data = textureStore[id].canvas.toDataURL();
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch(e){}
+    saved[id] = data;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+  } catch(e) { console.warn('Не удалось сохранить', e); }
+}
+
+function saveAllTexturesToStorage() {
+  try {
+    const data = {};
+    for (const id of Object.keys(textureStore)) data[id] = textureStore[id].canvas.toDataURL();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  } catch(e) {}
+}
+
+function resetTextureToDefault(id) {
+  const def = makeDefaultTexture(id);
+  textureStore[id].ctx.clearRect(0, 0, TEX_SIZE, TEX_SIZE);
+  textureStore[id].ctx.drawImage(def, 0, 0);
+  try {
+    let saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    delete saved[id];
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+  } catch(e){}
+}
+
+function getBlockMaterial(type) {
+  if (!textureStore[type]) return new THREE.MeshLambertMaterial({ color: BLOCK_TYPES[type]?.color || 0xff00ff });
+  const tex = new THREE.CanvasTexture(textureStore[type].canvas);
+  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = THREE.NearestFilter;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return new THREE.MeshLambertMaterial({ map: tex });
+}
+
+function updateAllTextureMaterials() {
+  for (const type of Object.keys(BLOCK_TYPES)) {
+    const newMat = getBlockMaterial(type);
+    if (instancedMeshes[type]) {
+      instancedMeshes[type].material.map = newMat.map;
+      instancedMeshes[type].material.needsUpdate = true;
+    }
+    materialsCache[type] = newMat;
+  }
+  updateHotbar();
+  if (invOpen) renderInventory();
+}
+
+function iconDataURL(id) {
+  if (!textureStore[id]) return null;
+  return textureStore[id].canvas.toDataURL();
+}
+
+// ================= СЦЕНА =================
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(75, innerWidth/innerHeight, 0.05, 180);
+const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = false;
+document.body.appendChild(renderer.domElement);
+
+scene.background = new THREE.Color(0x87CEEB);
+scene.fog = new THREE.Fog(0x87CEEB, 45, 85);
+
+const ambient = new THREE.AmbientLight(0xffffff, 0.85);
+scene.add(ambient);
+const sun = new THREE.DirectionalLight(0xffffff, 0.8);
+sun.position.set(60, 100, 60);
+scene.add(sun);
+scene.add(new THREE.HemisphereLight(0x87CEEB, 0x4caf50, 0.5));
+
+// ================= МИР =================
+const world = new Map();
+const blockGeometry = new THREE.BoxGeometry(1, 1, 1);
+const materialsCache = {};
+
+function key(x, y, z) { return x + ',' + y + ',' + z; }
+function getMaterial(type) { if (materialsCache[type]) return materialsCache[type]; const m = getBlockMaterial(type); materialsCache[type] = m; return m; }
+
+const instancedMeshes = {};
+const instanceCounts = {};
+const instanceIndex = {};
+
+function initInstancedMeshes() {
+  for (const type of Object.keys(BLOCK_TYPES)) {
+    const im = new THREE.InstancedMesh(blockGeometry, getMaterial(type), MAX_INSTANCES);
+    im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    im.count = 0;
+    im.frustumCulled = false;
+    scene.add(im);
+    instancedMeshes[type] = im;
+    instanceCounts[type] = 0;
+  }
+}
+
+const _m4 = new THREE.Matrix4();
+
+function addBlock(x, y, z, type) {
+  const k = key(x, y, z);
+  if (world.has(k)) return;
+  if (!BLOCK_TYPES[type]) return;
+  world.set(k, type);
+  const im = instancedMeshes[type];
+  if (!im) return;
+  const idx = instanceCounts[type];
+  _m4.makeTranslation(x, y, z);
+  im.setMatrixAt(idx, _m4);
+  im.count = idx + 1;
+  instanceCounts[type] = idx + 1;
+  im.instanceMatrix.needsUpdate = true;
+  instanceIndex[k] = { type, index: idx };
+}
+
+function removeBlockAt(x, y, z) {
+  const k = key(x, y, z);
+  const type = world.get(k);
+  if (!type) return null;
+  world.delete(k);
+  const info = instanceIndex[k];
+  if (info) {
+    const im = instancedMeshes[info.type];
+    const lastIdx = instanceCounts[info.type] - 1;
+    if (info.index !== lastIdx) {
+      im.getMatrixAt(lastIdx, _m4);
+      im.setMatrixAt(info.index, _m4);
+      for (const kk in instanceIndex) {
+        const vv = instanceIndex[kk];
+        if (vv.type === info.type && vv.index === lastIdx) { vv.index = info.index; break; }
+      }
+    }
+    im.count = lastIdx;
+    instanceCounts[info.type] = lastIdx;
+    im.instanceMatrix.needsUpdate = true;
+    delete instanceIndex[k];
+  }
+  if (type === 'sand') scheduleSandFall(x, y + 1, z);
+  return type;
+}
+
+function getBlock(x, y, z) { return world.get(key(x, y, z)) || null; }
+
+// ================= ПЕСОК =================
+const sandQueue = [];
+function scheduleSandFall(x, y, z) {
+  if (getBlock(x, y, z) === 'sand' && !getBlock(x, y - 1, z)) sandQueue.push({ x, y, z });
+}
+function processSand() {
+  while (sandQueue.length) {
+    const { x, y, z } = sandQueue.shift();
+    if (getBlock(x, y, z) === 'sand' && !getBlock(x, y - 1, z)) {
+      removeBlockAt(x, y, z);
+      addBlock(x, y - 1, z, 'sand');
+      scheduleSandFall(x, y - 1, z);
+    }
+  }
+}
+
+// ================= ГНИЕНИЕ ЛИСТВЫ =================
+const playerPlacedLeaves = new Set();
+
+function leafHasWoodSupport(x, y, z) {
+  const visited = new Set();
+  const queue = [{ x, y, z, dist: 0 }];
+  while (queue.length > 0) {
+    const { x: cx, y: cy, z: cz, dist } = queue.shift();
+    const k = key(cx, cy, cz);
+    if (visited.has(k)) continue;
+    visited.add(k);
+    if (dist > 6) continue;
+    if (getBlock(cx, cy, cz) === 'wood') return true;
+    if (dist > 0 && getBlock(cx, cy, cz) !== 'leaves') continue;
+    const dirs = [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+    for (const [dx, dy, dz] of dirs) {
+      const nb = getBlock(cx + dx, cy + dy, cz + dz);
+      if (nb === 'wood' || nb === 'leaves') queue.push({ x: cx + dx, y: cy + dy, z: cz + dz, dist: dist + 1 });
+    }
+  }
+  return false;
+}
+
+function checkLeafDecayAround(x, y, z) {
+  const dirs = [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+  for (const [dx, dy, dz] of dirs) {
+    const nx = x + dx, ny = y + dy, nz = z + dz;
+    if (getBlock(nx, ny, nz) === 'leaves') {
+      const k = key(nx, ny, nz);
+      if (playerPlacedLeaves.has(k)) continue;
+      setTimeout(() => {
+        if (getBlock(nx, ny, nz) === 'leaves' && !playerPlacedLeaves.has(key(nx, ny, nz)) && !leafHasWoodSupport(nx, ny, nz)) {
+          removeBlockAt(nx, ny, nz);
+          checkLeafDecayAround(nx, ny, nz);
+        }
+      }, 1500 + Math.random() * 2500);
+    }
+  }
+}
+
+// ================= ГЕНЕРАЦИЯ =================
+function noise2D(x, z) {
+  return Math.sin(x * 0.06) * Math.cos(z * 0.06) * 4
+       + Math.sin(x * 0.13 + 1.7) * Math.cos(z * 0.11 - 0.5) * 3
+       + Math.sin(x * 0.28) * Math.cos(z * 0.31) * 1.5
+       + Math.sin(x * 0.5 + z * 0.3) * 0.6;
+}
+
+function generateWorld() {
+  const half = WORLD_SIZE / 2;
+  const halfHeight = Math.floor(WORLD_HEIGHT / 2);
+  for (let x = -half; x < half; x++) {
+    for (let z = -half; z < half; z++) {
+      const h = Math.floor(noise2D(x, z)) + halfHeight;
+      for (let y = 0; y < h; y++) {
+        let type = 'stone';
+        if (y === h - 1) type = (h < halfHeight - 3) ? 'sand' : 'grass';
+        else if (y >= h - 3) type = 'dirt';
+        else if (Math.random() < 0.02) type = 'coal';
+        addBlock(x, y, z, type);
+      }
+    }
+  }
+  let placed = 0;
+  for (let a = 0; a < 1500 && placed < 80; a++) {
+    const x = Math.floor((Math.random() - 0.5) * WORLD_SIZE * 0.92);
+    const z = Math.floor((Math.random() - 0.5) * WORLD_SIZE * 0.92);
+    let top = null;
+    for (let y = WORLD_HEIGHT - 1; y >= 0; y--) if (getBlock(x, y, z)) { top = y; break; }
+    if (top === null || getBlock(x, top, z) !== 'grass') continue;
+    const th = 4 + Math.floor(Math.random() * 2);
+    let free = true;
+    for (let y = top + 1; y <= top + th + 2 && free; y++)
+      for (let dx = -2; dx <= 2 && free; dx++)
+        for (let dz = -2; dz <= 2 && free; dz++)
+          if (getBlock(x + dx, y, z + dz)) free = false;
+    if (!free) continue;
+    for (let i = 1; i <= th; i++) addBlock(x, top + i, z, 'wood');
+    const lt = top + th;
+    for (let dy = -1; dy <= 2; dy++) {
+      const r = dy <= 0 ? 2 : (dy === 1 ? 1 : 0);
+      for (let dx = -r; dx <= r; dx++)
+        for (let dz = -r; dz <= r; dz++) {
+          if (dx === 0 && dz === 0 && dy <= 0) continue;
+          if (Math.abs(dx) === r && Math.abs(dz) === r && Math.random() < 0.5) continue;
+          if (getBlock(x + dx, lt + dy, z + dz)) continue;
+          addBlock(x + dx, lt + dy, z + dz, 'leaves');
+        }
+    }
+    placed++;
+  }
+}
+
+function growTreeAt(x, y, z) {
+  const h = 4 + Math.floor(Math.random() * 2);
+  for (let i = 0; i < h; i++) addBlock(x, y + i, z, 'wood');
+  const top = y + h;
+  for (let dy = -1; dy <= 2; dy++) {
+    const r = dy <= 0 ? 2 : (dy === 1 ? 1 : 0);
+    for (let dx = -r; dx <= r; dx++)
+      for (let dz = -r; dz <= r; dz++) {
+        if (dx === 0 && dz === 0 && dy <= 0) continue;
+        if (getBlock(x + dx, top + dy, z + dz)) continue;
+        addBlock(x + dx, top + dy, z + dz, 'leaves');
+      }
+  }
+}
+
+// ================= ИНВЕНТАРЬ =================
+const inventory = { hotbar: new Array(9).fill(null), main: new Array(27).fill(null), selected: 0 };
+let invOpen = false;
+let invOpenFromTable = false;
+
+function countItem(id) {
+  let n = 0;
+  for (let i = 0; i < 9; i++) if (inventory.hotbar[i] && inventory.hotbar[i].id === id) n += inventory.hotbar[i].count;
+  for (let i = 0; i < 27; i++) if (inventory.main[i] && inventory.main[i].id === id) n += inventory.main[i].count;
+  return n;
+}
+
+function addToInventory(id, count = 1) {
+  const def = BLOCK_TYPES[id] || ITEMS[id];
+  if (!def) return false;
+  const maxStack = def.maxStack || 64;
+  for (let i = 0; i < 9; i++) {
+    const s = inventory.hotbar[i];
+    if (s && s.id === id && s.count < maxStack) {
+      const can = Math.min(maxStack - s.count, count);
+      s.count += can; count -= can;
+      if (count <= 0) return true;
+    }
+  }
+  for (let i = 0; i < 27; i++) {
+    const s = inventory.main[i];
+    if (s && s.id === id && s.count < maxStack) {
+      const can = Math.min(maxStack - s.count, count);
+      s.count += can; count -= can;
+      if (count <= 0) return true;
+    }
+  }
+  while (count > 0) {
+    let placed = false;
+    for (let i = 0; i < 9; i++) if (!inventory.hotbar[i]) {
+      const c = Math.min(maxStack, count);
+      inventory.hotbar[i] = { id, count: c, ...(def.durability ? { durability: def.durability } : {}) };
+      count -= c; placed = true; break;
+    }
+    if (!placed) for (let i = 0; i < 27; i++) if (!inventory.main[i]) {
+      const c = Math.min(maxStack, count);
+      inventory.main[i] = { id, count: c, ...(def.durability ? { durability: def.durability } : {}) };
+      count -= c; placed = true; break;
+    }
+    if (!placed) return false;
+  }
+  return true;
+}
+
+function removeItem(id, count = 1) {
+  let toRemove = count;
+  for (let i = 0; i < 9 && toRemove > 0; i++) {
+    const s = inventory.hotbar[i];
+    if (s && s.id === id) { const r = Math.min(s.count, toRemove); s.count -= r; toRemove -= r; if (s.count <= 0) inventory.hotbar[i] = null; }
+  }
+  for (let i = 0; i < 27 && toRemove > 0; i++) {
+    const s = inventory.main[i];
+    if (s && s.id === id) { const r = Math.min(s.count, toRemove); s.count -= r; toRemove -= r; if (s.count <= 0) inventory.main[i] = null; }
+  }
+  return toRemove === 0;
+}
+
+function canCraft(recipe) {
+  for (const [id, need] of Object.entries(recipe.ingredients)) if (countItem(id) < need) return false;
+  return true;
+}
+function craftRecipe(recipe) {
+  if (!canCraft(recipe)) { showMessage('Не хватает ресурсов!'); return; }
+  for (const [id, need] of Object.entries(recipe.ingredients)) removeItem(id, need);
+  addToInventory(recipe.result.id, recipe.result.count);
+  showMessage('✅ Создано: ' + (BLOCK_TYPES[recipe.result.id]?.name || ITEMS[recipe.result.id]?.name));
+  updateHotbar(); renderInventory();
+}
+
+// ================= ИГРОК =================
+const player = { pos: new THREE.Vector3(0.5, 0, 0.5), vel: new THREE.Vector3(0, 0, 0), onGround: false, health: 20, hunger: 20 };
+const keys = {};
+let gameRunning = false;
+let yaw = 0, pitch = 0;
+
+const mining = { active: false, progress: 0, target: null, requiredTime: 0 };
+
+document.addEventListener('keydown', (e) => {
+  if (e.code === 'KeyE' && gameRunning) { e.preventDefault(); if (invOpen) closeInventory(); else openInventory(); return; }
+  if (e.code === 'KeyT' && gameRunning) { e.preventDefault(); if (document.getElementById('texEditor').classList.contains('open')) closeTexEditor(); else openTexEditor(); return; }
+  if (e.code === 'Escape' && invOpen) { closeInventory(); return; }
+  if (e.code === 'Escape' && document.getElementById('texEditor').classList.contains('open')) { closeTexEditor(); return; }
+  keys[e.code] = true;
+  if (!gameRunning || invOpen) return;
+  if (e.code.startsWith('Digit')) {
+    const n = parseInt(e.code.replace('Digit', '')) - 1;
+    if (n >= 0 && n < 9) selectSlot(n);
+  }
+  if (e.code === 'Space') e.preventDefault();
+  if (e.code === 'Escape' && document.pointerLockElement) document.exitPointerLock();
+});
+document.addEventListener('keyup', (e) => keys[e.code] = false);
+
+document.addEventListener('mousemove', (e) => {
+  if (!gameRunning || !document.pointerLockElement || invOpen) return;
+  yaw -= e.movementX * 0.0022;
+  pitch -= e.movementY * 0.0022;
+  const l = Math.PI / 2 - 0.01;
+  pitch = Math.max(-l, Math.min(l, pitch));
+});
+
+document.addEventListener('wheel', (e) => {
+  if (!gameRunning || invOpen) return;
+  selectSlot((inventory.selected + (e.deltaY > 0 ? 1 : -1) + 9) % 9);
+});
+
+document.addEventListener('mousedown', (e) => {
+  if (!gameRunning || invOpen || !document.pointerLockElement) return;
+  if (e.button === 0) { mining.active = true; mining.progress = 0; mining.target = null; }
+  else if (e.button === 2) rightClickAction();
+});
+document.addEventListener('mouseup', (e) => {
+  if (e.button === 0) {
+    mining.active = false; mining.progress = 0; mining.target = null;
+    document.getElementById('breakProgress').style.display = 'none';
+  }
+});
+document.addEventListener('contextmenu', e => e.preventDefault());
+
+const raycaster = new THREE.Raycaster();
+raycaster.far = REACH;
+const _center = new THREE.Vector2(0, 0);
+
+function raycastBlocks() {
+  if (!gameRunning || invOpen) return null;
+  raycaster.setFromCamera(_center, camera);
+  const dir = raycaster.ray.direction, origin = raycaster.ray.origin;
+  let x = Math.floor(origin.x), y = Math.floor(origin.y), z = Math.floor(origin.z);
+  const sx = Math.sign(dir.x), sy = Math.sign(dir.y), sz = Math.sign(dir.z);
+  const tdx = dir.x === 0 ? Infinity : Math.abs(1/dir.x), tdy = dir.y === 0 ? Infinity : Math.abs(1/dir.y), tdz = dir.z === 0 ? Infinity : Math.abs(1/dir.z);
+  let tx = dir.x === 0 ? Infinity : (sx > 0 ? (x+1-origin.x) : (origin.x-x)) / Math.abs(dir.x);
+  let ty = dir.y === 0 ? Infinity : (sy > 0 ? (y+1-origin.y) : (origin.y-y)) / Math.abs(dir.y);
+  let tz = dir.z === 0 ? Infinity : (sz > 0 ? (z+1-origin.z) : (origin.z-z)) / Math.abs(dir.z);
+  let px = x, py = y, pz = z;
+  for (let i = 0; i < 80; i++) {
+    if (tx < ty && tx < tz) { if (tx > REACH) break; px=x;py=y;pz=z; x+=sx; tx+=tdx; }
+    else if (ty < tz) { if (ty > REACH) break; px=x;py=y;pz=z; y+=sy; ty+=tdy; }
+    else { if (tz > REACH) break; px=x;py=y;pz=z; z+=sz; tz+=tdz; }
+    const b = getBlock(x, y, z);
+    if (b) return { hit: { x, y, z, type: b }, prev: { x: px, y: py, z: pz } };
+  }
+  return null;
+}
+
+function updateMining(dt) {
+  if (!mining.active) return;
+  const r = raycastBlocks();
+  if (!r) { mining.progress = 0; mining.target = null; document.getElementById('breakProgress').style.display = 'none'; return; }
+  if (!mining.target || mining.target.x !== r.hit.x || mining.target.y !== r.hit.y || mining.target.z !== r.hit.z) {
+    mining.target = { x: r.hit.x, y: r.hit.y, z: r.hit.z }; mining.progress = 0;
+  }
+  const def = BLOCK_TYPES[r.hit.type];
+  const held = inventory.hotbar[inventory.selected];
+  const tool = held ? (ITEMS[held.id] || null) : null;
+  if (def.requiresPickaxe && (!tool || tool.tool !== 'pickaxe')) {
+    if (mining.progress === 0) showMessage('Нужна кирка!');
+    mining.progress = 0; document.getElementById('breakProgress').style.display = 'none'; return;
+  }
+  let speed = 1;
+  if (tool) {
+    if (def.requiresPickaxe && tool.tool === 'pickaxe') speed = tool.level * 3;
+    else if (tool.tool === 'axe' && (r.hit.type === 'wood' || r.hit.type === 'planks')) speed = tool.level * 3;
+    else if (tool.tool === 'shovel' && (r.hit.type === 'dirt' || r.hit.type === 'grass' || r.hit.type === 'sand')) speed = tool.level * 3;
+  }
+  if (r.hit.type === 'leaves') speed *= 2;
+  const requiredTime = def.hardness / speed;
+  mining.progress += dt;
+  const bp = document.getElementById('breakProgress');
+  bp.style.display = 'block';
+  bp.style.setProperty('--angle', (Math.min(1, mining.progress / requiredTime) * 360) + 'deg');
+  if (mining.progress >= requiredTime) {
+    finishBreak(r, r.hit.type, held, tool);
+    mining.progress = 0; mining.target = null; bp.style.display = 'none';
+  }
+}
+
+function finishBreak(r, type, held, tool) {
+  const def = BLOCK_TYPES[type];
+  const bx = r.hit.x, by = r.hit.y, bz = r.hit.z;
+  if (type === 'leaves') {
+    if (Math.random() < (def.dropSapling || 0.05)) addToInventory('sapling', 1);
+    if (Math.random() < (def.dropStick || 0.02)) addToInventory('stick', 1);
+    if (Math.random() < (def.dropApple || 0.005)) addToInventory('apple', 1);
+  } else {
+    addToInventory(type === 'stone' ? 'cobble' : type, 1);
+  }
+  removeBlockAt(bx, by, bz);
+  updateHotbar(); processSand(); checkLeafDecayAround(bx, by, bz);
+  if (held && tool && held.durability !== undefined) {
+    held.durability--;
+    if (held.durability <= 0) { showMessage('💥 Инструмент сломался!'); inventory.hotbar[inventory.selected] = null; }
+    updateHotbar();
+  }
+}
+
+function rightClickAction() {
+  const r = raycastBlocks();
+  if (!r) return;
+  const held = inventory.hotbar[inventory.selected];
+  if (held && held.id === 'apple') {
+    if (player.hunger < 20) {
+      player.hunger = Math.min(20, player.hunger + 4); held.count--;
+      if (held.count <= 0) inventory.hotbar[inventory.selected] = null;
+      updateHotbar(); updateStats(); showMessage('🍎 +4 голода');
+    }
+    return;
+  }
+  if (held && held.id === 'sapling') {
+    if (r.hit.type === 'grass' || r.hit.type === 'dirt') {
+      const px = r.hit.x, py = r.hit.y + 1, pz = r.hit.z;
+      if (!getBlock(px, py, pz)) {
+        growTreeAt(px, py, pz); held.count--;
+        if (held.count <= 0) inventory.hotbar[inventory.selected] = null;
+        updateHotbar(); showMessage('🌳 Дерево выросло!');
+      }
+    }
+    return;
+  }
+  if (held && ITEMS[held.id] && ITEMS[held.id].type === 'tool') return;
+  if (held) {
+    let bt = null;
+    if (BLOCK_TYPES[held.id]) bt = held.id;
+    else if (held.id === 'crafting_table') bt = 'planks';
+    if (!bt) return;
+    const px = Math.floor(player.pos.x), pz = Math.floor(player.pos.z);
+    if (r.prev.x === px && r.prev.z === pz && r.prev.y >= Math.floor(player.pos.y) && r.prev.y <= Math.floor(player.pos.y + PLAYER_HEIGHT)) return;
+    if (getBlock(r.prev.x, r.prev.y, r.prev.z)) return;
+    addBlock(r.prev.x, r.prev.y, r.prev.z, bt);
+    if (bt === 'leaves') playerPlacedLeaves.add(key(r.prev.x, r.prev.y, r.prev.z));
+    held.count--;
+    if (held.count <= 0) inventory.hotbar[inventory.selected] = null;
+    updateHotbar(); scheduleSandFall(r.prev.x, r.prev.y, r.prev.z);
+    return;
+  }
+  if (!held && r.hit.type === 'planks') { invOpenFromTable = true; openInventory(); return; }
+}
+
+function aabbCollides(x, y, z) {
+  const r = PLAYER_RADIUS, h = PLAYER_HEIGHT;
+  const minBX = Math.floor(x - r), maxBX = Math.floor(x + r), minBZ = Math.floor(z - r), maxBZ = Math.floor(z + r);
+  const minBY = Math.floor(y + 0.001), maxBY = Math.floor(y + h - 0.001);
+  for (let bx = minBX; bx <= maxBX; bx++)
+    for (let by = minBY; by <= maxBY; by++)
+      for (let bz = minBZ; bz <= maxBZ; bz++)
+        if (getBlock(bx, by, bz)) return true;
+  return false;
+}
+
+function updatePhysics(dt) {
+  const speed = keys['ShiftLeft'] ? RUN_SPEED : WALK_SPEED;
+  let mx = 0, mz = 0;
+  const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
+  if (keys['KeyW']) { mx += fx; mz += fz; }
+  if (keys['KeyS']) { mx -= fx; mz -= fz; }
+  if (keys['KeyD']) { mx += rx; mz += rz; }
+  if (keys['KeyA']) { mx -= rx; mz -= rz; }
+  const len = Math.hypot(mx, mz);
+  if (len > 0) { mx /= len; mz /= len; }
+  const nx = player.pos.x + mx * speed * dt;
+  if (!aabbCollides(nx, player.pos.y, player.pos.z)) player.pos.x = nx;
+  const nz = player.pos.z + mz * speed * dt;
+  if (!aabbCollides(player.pos.x, player.pos.y, nz)) player.pos.z = nz;
+  if (keys['Space'] && player.onGround) { player.vel.y = JUMP_SPEED; player.onGround = false; }
+  player.vel.y += GRAVITY * dt;
+  if (player.vel.y < -50) player.vel.y = -50;
+  const ny = player.pos.y + player.vel.y * dt;
+  if (aabbCollides(player.pos.x, ny, player.pos.z)) {
+    if (player.vel.y < 0) { player.pos.y = Math.ceil(ny); player.onGround = true; }
+    player.vel.y = 0;
+  } else { player.pos.y = ny; player.onGround = false; }
+  if (player.pos.y < -20) { player.pos.set(0.5, 30, 0.5); player.vel.set(0,0,0); damagePlayer(4); }
+}
+
+function damagePlayer(amount) {
+  player.health = Math.max(0, player.health - amount);
+  if (player.health <= 0) {
+    player.health = 20; player.hunger = 20;
+    let sy = WORLD_HEIGHT;
+    for (let y = WORLD_HEIGHT; y >= 0; y--) if (getBlock(0, y, 0)) { sy = y + 2; break; }
+    player.pos.set(0.5, sy, 0.5); player.vel.set(0,0,0); showMessage('💀 Ты возродился!');
+  }
+}
+
+function updateHotbar() {
+  const hb = document.getElementById('hotbar');
+  hb.innerHTML = '';
+  for (let i = 0; i < 9; i++) hb.appendChild(makeSlot(inventory.hotbar[i], i === inventory.selected));
+}
+
+function makeSlot(stack, active) {
+  const slot = document.createElement('div');
+  slot.className = 'slot' + (active ? ' active' : '');
+  if (stack) {
+    const def = BLOCK_TYPES[stack.id] || ITEMS[stack.id];
+    if (def) {
+      const icon = document.createElement('div'); icon.className = 'icon';
+      const url = iconDataURL(stack.id);
+      if (url) { icon.style.backgroundImage = `url(${url})`; icon.style.backgroundSize = 'cover'; icon.style.imageRendering = 'pixelated'; }
+      else if (BLOCK_TYPES[stack.id]) { icon.style.background = '#' + BLOCK_TYPES[stack.id].color.toString(16).padStart(6,'0'); }
+      else { icon.textContent = def.icon; }
+      slot.appendChild(icon);
+      if (stack.count > 1) { const c = document.createElement('div'); c.className = 'count'; c.textContent = stack.count; slot.appendChild(c); }
+      if (stack.durability !== undefined) {
+        const maxDur = ITEMS[stack.id]?.durability || 100;
+        const dur = document.createElement('div'); dur.className = 'dur';
+        const fill = document.createElement('div'); fill.className = 'dur-fill';
+        const pct = (stack.durability / maxDur) * 100;
+        fill.style.width = pct + '%';
+        fill.style.background = pct > 50 ? '#4ade80' : pct > 25 ? '#fbbf24' : '#ef4444';
+        dur.appendChild(fill); slot.appendChild(dur);
+      }
+      slot.onmouseenter = (e) => {
+        const tt = document.getElementById('tooltip');
+        tt.textContent = def.name + (stack.durability !== undefined ? ' (' + stack.durability + ')' : '');
+        tt.style.display = 'block';
+        tt.style.left = e.clientX + 12 + 'px'; tt.style.top = e.clientY + 12 + 'px';
+      };
+      slot.onmousemove = (e) => {
+        const tt = document.getElementById('tooltip');
+        tt.style.left = e.clientX + 12 + 'px'; tt.style.top = e.clientY + 12 + 'px';
+      };
+      slot.onmouseleave = () => document.getElementById('tooltip').style.display = 'none';
+    }
+  }
+  return slot;
+}
+
+function selectSlot(i) { inventory.selected = i; updateHotbar(); }
+
+function updateStats() {
+  const hr = document.getElementById('healthRow'), fr = document.getElementById('foodRow');
+  hr.innerHTML = ''; fr.innerHTML = '';
+  for (let i = 0; i < 10; i++) {
+    const h = document.createElement('div'); h.className = 'heart';
+    const v = player.health - i * 2; h.textContent = v >= 2 ? '❤️' : v >= 1 ? '💔' : '🖤'; hr.appendChild(h);
+  }
+  for (let i = 0; i < 10; i++) {
+    const f = document.createElement('div'); f.className = 'food';
+    const v = player.hunger - i * 2; f.textContent = v >= 2 ? '🍖' : v >= 1 ? '🍗' : '⚫'; fr.appendChild(f);
+  }
+}
+
+function openInventory() {
+  mining.active = false; mining.progress = 0; mining.target = null;
+  document.getElementById('breakProgress').style.display = 'none';
+  invOpen = true;
+  for (const k in keys) keys[k] = false;
+  document.getElementById('inventory').classList.add('open');
+  if (document.pointerLockElement) document.exitPointerLock();
+  renderInventory();
+}
+
+function closeInventory() {
+  invOpen = false; invOpenFromTable = false;
+  document.getElementById('inventory').classList.remove('open');
+  document.getElementById('tooltip').style.display = 'none';
+  if (gameRunning) setTimeout(() => { if (gameRunning && !invOpen) renderer.domElement.requestPointerLock(); }, 50);
+}
+
+function renderInventory() {
+  document.getElementById('invTitle').textContent = invOpenFromTable ? '🔨 Верстак (3×3)' : '🎒 Инвентарь (2×2)';
+  const ihb = document.getElementById('invHotbar');
+  ihb.innerHTML = '';
+  for (let i = 0; i < 9; i++) ihb.appendChild(makeInvSlot(inventory.hotbar[i], 'hotbar', i));
+  const im = document.getElementById('mainGrid');
+  im.innerHTML = '';
+  for (let i = 0; i < 27; i++) im.appendChild(makeInvSlot(inventory.main[i], 'main', i));
+  const rl = document.getElementById('recipesList');
+  rl.innerHTML = '';
+  RECIPES.forEach(rec => {
+    if (!invOpenFromTable && !rec.small) return;
+    const btn = document.createElement('div');
+    btn.className = 'recipe-btn ' + (canCraft(rec) ? 'can' : 'cant');
+    const def = BLOCK_TYPES[rec.result.id] || ITEMS[rec.result.id];
+    const url = iconDataURL(rec.result.id);
+    let iconHTML = url ? `<img src="${url}" style="width:24px;height:24px;image-rendering:pixelated">` : (BLOCK_TYPES[rec.result.id] ? '🟧' : def.icon);
+    btn.innerHTML = `<div class="r-icon">${iconHTML}</div><div class="r-name">${def.name}</div>`;
+    btn.onclick = () => craftRecipe(rec);
+    rl.appendChild(btn);
+  });
+}
+
+function makeInvSlot(stack, arr, idx) {
+  const slot = document.createElement('div'); slot.className = 'inv-slot';
+  if (stack) {
+    const def = BLOCK_TYPES[stack.id] || ITEMS[stack.id];
+    if (def) {
+      const icon = document.createElement('div'); icon.className = 'icon';
+      const url = iconDataURL(stack.id);
+      if (url) { icon.style.backgroundImage = `url(${url})`; icon.style.backgroundSize = 'cover'; icon.style.imageRendering = 'pixelated'; }
+      else if (BLOCK_TYPES[stack.id]) { icon.style.background = '#' + BLOCK_TYPES[stack.id].color.toString(16).padStart(6,'0'); }
+      else { icon.textContent = def.icon; }
+      slot.appendChild(icon);
+      if (stack.count > 1) { const c = document.createElement('div'); c.className = 'count'; c.textContent = stack.count; slot.appendChild(c); }
+    }
+  }
+  slot.onclick = () => {
+    const src = arr === 'hotbar' ? inventory.hotbar : inventory.main;
+    const dst = arr === 'hotbar' ? inventory.main : inventory.hotbar;
+    const item = src[idx];
+    if (!item) return;
+    for (let i = 0; i < dst.length; i++) {
+      if (!dst[i]) { dst[i] = item; src[idx] = null; break; }
+      else if (dst[i].id === item.id && !item.durability) {
+        const maxStack = (BLOCK_TYPES[item.id] || ITEMS[item.id]).maxStack || 64;
+        const can = Math.min(maxStack - dst[i].count, item.count);
+        if (can > 0) { dst[i].count += can; item.count -= can; if (item.count <= 0) src[idx] = null; break; }
+      }
+    }
+    updateHotbar(); renderInventory();
+  };
+  return slot;
+}
+
+let messageTimer;
+function showMessage(text) {
+  const m = document.getElementById('message');
+  m.textContent = text; m.classList.add('show');
+  clearTimeout(messageTimer); messageTimer = setTimeout(() => m.classList.remove('show'), 1400);
+}
+
+// ================= СОХРАНЕНИЕ =================
+function serializeWorld() { const arr = []; for (const [k, type] of world) { const [x, y, z] = k.split(',').map(Number); arr.push([x, y, z, type]); } return arr; }
+function buildSaveData() {
+  return { version: 1, timestamp: Date.now(), player: { pos: [player.pos.x, player.pos.y, player.pos.z], health: player.health, hunger: player.hunger, yaw, pitch }, inventory: { hotbar: inventory.hotbar, main: inventory.main, selected: inventory.selected }, world: serializeWorld(), playerPlacedLeaves: [...playerPlacedLeaves], dayTime: dayTime };
+}
+function saveProgress() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(buildSaveData())); showMessage('💾 Прогресс сохранён'); return true; } catch (e) { showMessage('❌ Ошибка'); return false; }
+}
+function loadProgress() {
+  try {
+    const s = localStorage.getItem(SAVE_KEY); if (!s) return false;
+    const data = JSON.parse(s); if (!data || data.version !== 1) return false;
+    for (const type of Object.keys(instancedMeshes)) { instancedMeshes[type].count = 0; instanceCounts[type] = 0; }
+    world.clear(); for (const k in instanceIndex) delete instanceIndex[k]; playerPlacedLeaves.clear();
+    for (const [x, y, z, type] of data.world) addBlock(x, y, z, type);
+    player.pos.set(...data.player.pos); player.vel.set(0, 0, 0); player.health = data.player.health; player.hunger = data.player.hunger;
+    yaw = data.player.yaw || 0; pitch = data.player.pitch || 0;
+    inventory.hotbar = data.inventory.hotbar || new Array(9).fill(null);
+    inventory.main = data.inventory.main || new Array(27).fill(null);
+    inventory.selected = data.inventory.selected || 0;
+    if (data.playerPlacedLeaves) for (const k of data.playerPlacedLeaves) playerPlacedLeaves.add(k);
+    if (typeof data.dayTime === 'number') dayTime = data.dayTime;
+    updateHotbar(); updateStats(); return true;
+  } catch (e) { return false; }
+}
+function hasSave() { return !!localStorage.getItem(SAVE_KEY); }
+function resetSave() { if (!confirm('Удалить сохранение?')) return; localStorage.removeItem(SAVE_KEY); location.reload(); }
+
+setInterval(() => { if (gameRunning && world.size > 0) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(buildSaveData())); } catch(e) {} } }, 30000);
+window.addEventListener('beforeunload', () => { if (gameRunning && world.size > 0) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(buildSaveData())); } catch(e) {} } });
+
+// ================= РЕДАКТОР =================
+let currentTexId = 'grass';
+let texTool = 'brush';
+function openTexEditor() { if (invOpen) closeInventory(); document.getElementById('texEditor').classList.add('open'); if (document.pointerLockElement) document.exitPointerLock(); renderTexList(); loadCanvasForTex(currentTexId); }
+function closeTexEditor() { document.getElementById('texEditor').classList.remove('open'); if (gameRunning) setTimeout(() => { if (gameRunning && !invOpen) renderer.domElement.requestPointerLock(); }, 50); }
+function renderTexList() {
+  const list = document.getElementById('texList'); list.innerHTML = '';
+  const ids = [...Object.keys(BLOCK_TYPES), ...Object.keys(ITEMS)];
+  for (const id of ids) {
+    const def = BLOCK_TYPES[id] || ITEMS[id];
+    const item = document.createElement('div'); item.className = 'tex-list-item' + (id === currentTexId ? ' active' : '');
+    const img = document.createElement('img'); img.src = textureStore[id].canvas.toDataURL();
+    const span = document.createElement('span'); span.textContent = def.name;
+    item.appendChild(img); item.appendChild(span);
+    item.onclick = () => { currentTexId = id; renderTexList(); loadCanvasForTex(id); }; list.appendChild(item);
+  }
+}
+const texCanvas = document.getElementById('texCanvas'), texCtx = texCanvas.getContext('2d');
+function loadCanvasForTex(id) { texCtx.clearRect(0, 0, 16, 16); texCtx.drawImage(textureStore[id].canvas, 0, 0); texCtx.imageSmoothingEnabled = false; }
+function getPixel(e) { const rect = texCanvas.getBoundingClientRect(); const x = Math.floor((e.clientX - rect.left) / rect.width * 16); const y = Math.floor((e.clientY - rect.top) / rect.height * 16); if (x < 0 || y < 0 || x >= 16 || y >= 16) return null; return { x, y }; }
+let drawing = false;
+texCanvas.addEventListener('mousedown', (e) => {
+  const p = getPixel(e); if (!p) return;
+  if (texTool === 'picker') { const data = texCtx.getImageData(p.x, p.y, 1, 1).data; document.getElementById('texColor').value = '#' + [data[0],data[1],data[2]].map(v=>v.toString(16).padStart(2,'0')).join(''); return; }
+  if (texTool === 'fill') { const color = document.getElementById('texColor').value; texCtx.fillStyle = color; texCtx.fillRect(0, 0, 16, 16); textureStore[currentTexId].ctx.clearRect(0, 0, 16, 16); textureStore[currentTexId].ctx.drawImage(texCanvas, 0, 0); return; }
+  drawing = true; paintPixel(p.x, p.y);
+});
+texCanvas.addEventListener('mousemove', (e) => { if (!drawing) return; const p = getPixel(e); if (p) paintPixel(p.x, p.y); });
+document.addEventListener('mouseup', () => drawing = false);
+function paintPixel(x, y) {
+  if (texTool === 'eraser') { texCtx.clearRect(x, y, 1, 1); textureStore[currentTexId].ctx.clearRect(x, y, 1, 1); }
+  else { const color = document.getElementById('texColor').value; texCtx.fillStyle = color; texCtx.fillRect(x, y, 1, 1); textureStore[currentTexId].ctx.fillStyle = color; textureStore[currentTexId].ctx.fillRect(x, y, 1, 1); }
+}
+document.getElementById('texEraser').onclick = () => { texTool = 'eraser'; setActiveTool('texEraser'); };
+document.getElementById('texFill').onclick = () => { texTool = 'fill'; setActiveTool('texFill'); };
+document.getElementById('texPicker').onclick = () => { texTool = 'picker'; setActiveTool('texPicker'); };
+function setActiveTool(id) { for (const b of ['texEraser','texFill','texPicker']) document.getElementById(b).classList.toggle('active', b === id); }
+document.getElementById('texColor').addEventListener('input', () => { texTool = 'brush'; setActiveTool(null); });
+document.getElementById('texClear').onclick = () => { texCtx.clearRect(0, 0, 16, 16); textureStore[currentTexId].ctx.clearRect(0, 0, 16, 16); };
+document.getElementById('texSave').onclick = () => { saveTextureToStorage(currentTexId); updateAllTextureMaterials(); showMessage('💾 Текстура сохранена'); };
+document.getElementById('texResetOne').onclick = () => { resetTextureToDefault(currentTexId); updateAllTextureMaterials(); loadCanvasForTex(currentTexId); renderTexList(); showMessage('↺ Текстура сброшена'); };
+document.getElementById('texReset').onclick = () => { if (!confirm('Сбросить ВСЕ текстуры?')) return; localStorage.removeItem(STORAGE_KEY); for (const id of Object.keys(textureStore)) { const def = makeDefaultTexture(id); textureStore[id].ctx.clearRect(0, 0, 16, 16); textureStore[id].ctx.drawImage(def, 0, 0); } updateAllTextureMaterials(); renderTexList(); loadCanvasForTex(currentTexId); showMessage('↺ Все текстуры сброшены'); };
+document.getElementById('texClose').onclick = closeTexEditor;
+document.getElementById('texBtn').onclick = openTexEditor;
+document.getElementById('texDownload').onclick = () => { const data = {}; for (const id of Object.keys(textureStore)) data[id] = textureStore[id].canvas.toDataURL(); const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'textures.json'; a.click(); URL.revokeObjectURL(url); showMessage('⬇️ Скачано'); };
+document.getElementById('texUpload').onclick = () => document.getElementById('texFileInput').click();
+document.getElementById('texFileInput').onchange = (e) => {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try {
+      const data = JSON.parse(ev.target.result); let count = 0; const promises = [];
+      for (const [id, dataURL] of Object.entries(data)) {
+        if (!textureStore[id]) continue;
+        promises.push(new Promise((resolve) => { const img = new Image(); img.onload = () => { textureStore[id].ctx.clearRect(0, 0, 16, 16); textureStore[id].ctx.drawImage(img, 0, 0); count++; resolve(); }; img.onerror = () => resolve(); img.src = dataURL; }));
+      }
+      Promise.all(promises).then(() => { saveAllTexturesToStorage(); updateAllTextureMaterials(); renderTexList(); loadCanvasForTex(currentTexId); showMessage(`⬆️ Загружено: ${count}`); e.target.value = ''; });
+    } catch (err) { showMessage('❌ Ошибка файла'); e.target.value = ''; }
+  };
+  reader.readAsText(file);
+};
+
+// ================= ЦИКЛ =================
+let dayTime = 0.3;
+let lastTime = performance.now();
+let fpsAccum = 0, fpsFrames = 0, fpsTimer = 0;
+let hungerTimer = 0;
+let regenTimer = 0;
+
+function animate() {
+  requestAnimationFrame(animate);
+  const now = performance.now();
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  if (gameRunning && !invOpen) {
+    updatePhysics(dt); updateMining(dt);
+    dayTime += dt * DAY_CYCLE_SPEED; if (dayTime > 1) dayTime -= 1;
+    hungerTimer += dt;
+    if (hungerTimer > 4) { hungerTimer = 0; if (player.hunger > 0) player.hunger = Math.max(0, player.hunger - 1); else damagePlayer(1); }
+    if (player.hunger >= 18 && player.health < 20) { regenTimer += dt; if (regenTimer > 4) { regenTimer = 0; player.health = Math.min(20, player.health + 1); } }
+    updateStats();
+    camera.position.set(player.pos.x, player.pos.y + EYE_HEIGHT, player.pos.z);
+    camera.rotation.order = 'YXZ'; camera.rotation.y = yaw; camera.rotation.x = pitch; camera.rotation.z = 0;
+    fpsTimer += dt;
+    if (fpsTimer > 0.2) { fpsTimer = 0; document.getElementById('info').innerHTML = `📍 ${player.pos.x.toFixed(1)}, ${player.pos.y.toFixed(1)}, ${player.pos.z.toFixed(1)}<br>❤️ ${Math.floor(player.health/2)}/10  🍗 ${Math.floor(player.hunger/2)}/10<br>🌍 ${world.size} блоков`; }
+    fpsFrames++; fpsAccum += dt;
+    if (fpsAccum >= 0.5) { document.getElementById('fps').textContent = 'FPS: ' + Math.round(fpsFrames / fpsAccum); fpsFrames = 0; fpsAccum = 0; }
+    
+    const angle = dayTime * Math.PI * 2 - Math.PI / 2; const sunY = Math.sin(angle + Math.PI/2);
+    sun.position.set(Math.cos(angle) * 80, Math.max(5, sunY * 100), Math.sin(angle) * 40 + 40); sun.intensity = Math.max(0.15, sunY);
+    const dc = new THREE.Color(0x87CEEB), nc = new THREE.Color(0x0a0a2a), sc = new THREE.Color(0xff7b3f);
+    let bg; if (sunY > 0.3) bg = dc.clone(); else if (sunY > -0.1) { const t = (sunY + 0.1) / 0.4; bg = nc.clone().lerp(sc, t); if (t > 0.5) bg.lerp(dc, (t - 0.5) * 2); } else bg = nc.clone();
+    scene.background = bg; scene.fog.color = bg; ambient.intensity = 0.3 + Math.max(0, sunY) * 0.5;
+    const h = Math.floor((dayTime * 24 + 6) % 24), m = Math.floor(((dayTime * 24 * 60) % 60));
+    document.getElementById('daynight').textContent = h.toString().padStart(2,'0') + ':' + m.toString().padStart(2,'0') + ' ' + (h >= 6 && h < 20 ? '☀️' : '🌙');
+  }
+  renderer.render(scene, camera);
+}
+
+document.getElementById('startBtn').onclick = () => {
+  document.getElementById('loading').style.display = 'flex';
+  setTimeout(() => {
+    const loaded = hasSave() ? loadProgress() : false;
+    if (!loaded) {
+      initInstancedMeshes();
+      generateWorld();
+      let sy = WORLD_HEIGHT;
+      for (let y = WORLD_HEIGHT; y >= 0; y--) if (getBlock(0, y, 0)) { sy = y + 2; break; }
+      player.pos.set(0.5, sy, 0.5);
+    } else {
+      initInstancedMeshes();
+      loadProgress(); // перезагрузка после инициализации мешей
+    }
+    document.getElementById('startScreen').style.display = 'none'; document.getElementById('loading').style.display = 'none';
+    document.getElementById('crosshair').style.display = ''; document.getElementById('bottomStats').style.display = '';
+    document.getElementById('hotbar').style.display = ''; document.getElementById('info').style.display = '';
+    document.getElementById('daynight').style.display = ''; document.getElementById('fps').style.display = '';
+    document.getElementById('texBtn').style.display = ''; document.getElementById('saveControls').style.display = '';
+    gameRunning = true; updateHotbar(); updateStats(); renderer.domElement.requestPointerLock();
+  }, 50);
+};
+renderer.domElement.onclick = () => { if (gameRunning && !invOpen && !document.pointerLockElement && !document.getElementById('texEditor').classList.contains('open')) renderer.domElement.requestPointerLock(); };
+document.getElementById('saveBtn').onclick = () => saveProgress();
+document.getElementById('loadBtn').onclick = () => { if (!hasSave()) { showMessage('Нет сохранения'); return; } if (confirm('Загрузить сохранение?')) { if (loadProgress()) showMessage('📂 Загружено'); else showMessage('❌ Ошибка'); } };
+document.getElementById('resetSaveBtn').onclick = resetSave;
+window.addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+
+loadTextureStore();
+updateHotbar(); updateStats(); animate();
+</script>
+</body>
+</html>

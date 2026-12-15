@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мои игры</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Шапка -->
+    <header class="header" style="justify-content: space-between;">
+        <a href="index.html" class="logo-text">Мой сайт</a>
+
+        <!-- Блок профиля -->
+        <div class="profile-wrapper" id="profileWrapper">
+            <div class="profile-icon" id="profileIcon">
+                <span class="avatar">👤</span>
+                <span class="profile-label">Профиль</span>
+            </div>
+
+            <!-- Выпадающее меню -->
+            <div class="profile-menu" id="profileMenu">
+                <div class="menu-item currency">
+                    <span class="currency-icon">🪙</span>
+                    Валюта: <span id="userCurrency">100</span>
+                </div>
+                <div class="menu-divider"></div>
+                <a href="profile.html" class="menu-item">⚙️ Настройка профиля</a>
+                <a href="add.html" class="menu-item" id="menuAddGame" style="display: none;">➕ Добавить игру</a>
+                <div class="menu-divider"></div>
+                <a href="#" class="menu-item logout" id="menuLogout">🚪 Выйти</a>
+                <a href="login.html" class="menu-item login" id="menuLogin">🔑 Войти</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="main">
+        <div class="games-grid" id="gamesGrid">
+
+            <!-- Кнопка добавления (только для админа) -->
+            <div id="adminBlock" style="display: none;">
+                <a href="add.html" class="game-card">
+                    <div class="image-placeholder">
+                        <img src="imgs/add.png" alt="Добавить игру" class="game-img">
+                    </div>
+                    <div class="game-title">добавить игру</div>
+                </a>
+            </div>
+
+            <!-- Карточка: Майнкрафт -->
+            <a href="maincraft.html" class="game-card">
+                <div class="image-placeholder">
+                    <!-- У вас файл minecraft.png, поэтому путь .png -->
+                    <img src="imgs/minecraft.png" alt="Майнкрафт" class="game-img">
+                </div>
+                <div class="game-title">майнкрафт</div>
+            </a>
+
+            <!-- Карточка: Кликер -->
+            <a href="clicer.html" class="game-card">
+                <div class="image-placeholder">
+                    <img src="imgs/cat.jpg" alt="Кликер" class="game-img">
+                </div>
+                <div class="game-title">кликер</div>
+            </a>
+
+        </div>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>

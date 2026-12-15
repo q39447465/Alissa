@@ -1,0 +1,493 @@
+/* ================= БАЗОВЫЙ СБРОС ================= */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #ffffff;
+    color: #333;
+}
+
+/* ================= ШАПКА (общая для всех страниц) ================= */
+.header {
+    background: #00a8ff; /* Голубая шапка */
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between; /* Раздвигает логотип и профиль по краям */
+    box-shadow: 0 2px 10px rgba(0, 168, 255, 0.3);
+}
+
+.logo-text {
+    color: white;
+    text-decoration: none;
+    font-size: 18px;
+    font-weight: bold;
+}
+
+/* ================= ПРОФИЛЬ ================= */
+.profile-wrapper {
+    position: relative;
+}
+
+.profile-icon {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: white;
+    color: #00a8ff;
+    padding: 6px 14px;
+    border-radius: 30px;
+    cursor: pointer;
+    user-select: none;
+    transition: transform 0.2s, box-shadow 0.2s;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+
+.profile-icon:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+}
+
+.profile-icon .avatar {
+    font-size: 24px;
+    line-height: 1;
+}
+
+.profile-icon .profile-label {
+    font-size: 11px;
+    font-weight: bold;
+    margin-top: 2px;
+}
+
+/* Выпадающее меню */
+.profile-menu {
+    position: absolute;
+    top: 65px;
+    right: 0;
+    width: 260px;
+    background: white;
+    border-radius: 15px;
+    padding: 10px;
+    display: none;
+    flex-direction: column;
+    gap: 5px;
+    z-index: 100;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+    border: 1px solid #e0e0e0;
+    animation: fadeIn 0.2s ease-out;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.profile-menu.active {
+    display: flex;
+}
+
+.menu-item {
+    text-decoration: none;
+    color: #333;
+    font-size: 15px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    transition: background 0.2s, color 0.2s;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.menu-item:hover {
+    background: #f0f8ff;
+    color: #00a8ff;
+}
+
+.menu-item.currency {
+    font-weight: bold;
+    background: #f9f9f9;
+    justify-content: center;
+    border: 1px solid #eee;
+}
+
+.menu-item.currency .currency-icon {
+    font-size: 18px;
+}
+
+.menu-divider {
+    height: 1px;
+    background: #eee;
+    margin: 5px 0;
+}
+
+.menu-item.logout:hover {
+    background: #ffecec;
+    color: #e74c3c;
+}
+
+.menu-item.login {
+    background: #00a8ff;
+    color: white;
+    justify-content: center;
+}
+
+.menu-item.login:hover {
+    background: #008ecc;
+    color: white;
+}
+
+/* ================= ГЛАВНАЯ (СЕТКА КАРТОЧЕК) ================= */
+.main {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 40px 20px;
+    display: flex;
+    justify-content: center;
+}
+
+.games-grid {
+    display: flex;
+    justify-content: center; 
+    gap: 30px; 
+    flex-wrap: wrap; 
+    width: 100%;
+    max-width: 900px;
+}
+
+.game-card {
+    display: flex;
+    flex-direction: column;
+    text-decoration: none; 
+    align-items: center; 
+    width: 250px; 
+    position: relative; /* Для позиционирования кнопок удаления и скачивания */
+}
+
+.game-img {
+    width: 100%;
+    height: 180px;          
+    object-fit: cover;      
+    border-radius: 20px;    
+    margin-bottom: 12px;
+    transition: transform 0.2s, box-shadow 0.2s; 
+}
+
+.game-card:hover .game-img {
+    transform: translateY(-5px); 
+    box-shadow: 0 10px 20px rgba(0, 168, 255, 0.2);
+}
+
+.game-title {
+    color: #333;
+    font-size: 16px;
+    text-align: center;
+}
+
+/* Заглушка вместо картинки */
+.image-placeholder {
+    width: 100%;
+    border: 3px solid #00a8ff; 
+    border-radius: 20px;       
+    height: 180px;             
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #00a8ff;            
+    font-size: 16px;
+    margin-bottom: 12px;       
+    transition: transform 0.2s, box-shadow 0.2s;
+    overflow: hidden;
+}
+
+.game-card:hover .image-placeholder {
+    transform: translateY(-5px); 
+    box-shadow: 0 10px 20px rgba(0, 168, 255, 0.2);
+}
+
+/* ================= КНОПКИ НА КАРТОЧКАХ (УДАЛЕНИЕ И СКАЧИВАНИЕ) ================= */
+.delete-btn, .download-btn {
+    position: absolute;
+    top: 10px;
+    width: 35px;
+    height: 35px;
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    transition: opacity 0.2s, transform 0.2s, background 0.2s;
+    z-index: 10;
+    opacity: 0; /* Скрыты по умолчанию */
+}
+
+.delete-btn {
+    right: 10px;
+    background: rgba(255, 255, 255, 0.9);
+    color: #e74c3c;
+}
+
+.download-btn {
+    right: 55px;
+    background: rgba(0, 168, 255, 0.9);
+    color: white;
+}
+
+.game-card:hover .delete-btn,
+.game-card:hover .download-btn {
+    opacity: 1;
+}
+
+.delete-btn:hover {
+    background: #ff4d4d;
+    color: white;
+    transform: scale(1.1);
+}
+
+.download-btn:hover {
+    background: #008ecc;
+    transform: scale(1.1);
+}
+
+/* ================= СТИЛИ ДЛЯ КЛИКЕРА ================= */
+.clicker-body {
+    background: #f0f4f8;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    padding-top: 40px;
+    user-select: none;
+}
+
+.score-board {
+    background: white;
+    padding: 15px 40px;
+    border-radius: 20px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.score-board h1 {
+    font-size: 18px;
+    color: #666;
+    margin-bottom: 5px;
+}
+
+.score-display {
+    font-size: 36px;
+    font-weight: bold;
+    color: #00a8ff;
+}
+
+.click-zone {
+    cursor: pointer;
+    transition: transform 0.1s;
+    margin-bottom: 40px;
+    position: relative;
+}
+
+.click-zone:active {
+    transform: scale(0.95);
+}
+
+.click-zone img {
+    width: 250px;
+    height: 250px;
+    object-fit: cover;
+    border-radius: 50%;
+    box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+    pointer-events: none;
+}
+
+.shop {
+    background: white;
+    padding: 20px;
+    border-radius: 20px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    width: 100%;
+    max-width: 400px;
+    margin-bottom: 40px;
+}
+
+.shop h2 {
+    text-align: center;
+    margin-bottom: 15px;
+    color: #333;
+}
+
+.shop-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 15px;
+    border: 1px solid #eee;
+    border-radius: 10px;
+    margin-bottom: 10px;
+    background: #fafafa;
+}
+
+.item-info {
+    display: flex;
+    flex-direction: column;
+}
+
+.item-name {
+    font-weight: bold;
+    font-size: 16px;
+}
+
+.item-desc {
+    font-size: 12px;
+    color: #888;
+}
+
+.item-count {
+    font-size: 14px;
+    color: #00a8ff;
+    font-weight: bold;
+}
+
+.buy-btn {
+    background: #00a8ff;
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 10px;
+    font-weight: bold;
+    cursor: pointer;
+    font-size: 16px;
+    transition: background 0.2s;
+}
+
+.buy-btn:hover {
+    background: #008ecc;
+}
+
+.buy-btn:disabled {
+    background: #ccc;
+    cursor: not-allowed;
+}
+
+.floating-text {
+    position: absolute;
+    color: #00a8ff;
+    font-weight: bold;
+    font-size: 24px;
+    pointer-events: none;
+    animation: floatUp 1s ease-out forwards;
+}
+
+@keyframes floatUp {
+    0% { transform: translateY(0); opacity: 1; }
+    100% { transform: translateY(-80px); opacity: 0; }
+}
+
+/* ================= ФОРМА ДОБАВЛЕНИЯ ИГРЫ / ВХОДА ================= */
+.form-container {
+    display: flex;
+    justify-content: center;
+    padding: 40px 20px;
+    width: 100%;
+}
+
+.add-game-form {
+    width: 100%;
+    max-width: 600px;
+    display: flex;
+    flex-direction: column;
+    gap: 25px;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    text-align: left;
+}
+
+.form-group label {
+    font-size: 18px;
+    color: #333;
+    margin-bottom: 8px;
+    padding-left: 5px;
+}
+
+.form-group input[type="text"],
+.form-group input[type="password"],
+.form-group textarea {
+    width: 100%;
+    border: 3px solid #000;
+    padding: 15px;
+    font-size: 16px;
+    font-family: inherit;
+    outline: none;
+    background: #fff;
+}
+
+.form-group input[type="text"],
+.form-group input[type="password"] {
+    height: 60px;
+}
+
+.form-group textarea {
+    height: 200px;
+    resize: none;
+}
+
+.form-group input[type="file"] {
+    border: 3px dashed #000;
+    padding: 15px;
+    background: #fafafa;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 16px;
+}
+
+.form-group input[type="file"]:hover {
+    background: #f0f0f0;
+}
+
+.submit-btn {
+    align-self: center;
+    background: transparent;
+    border: 3px solid #000;
+    padding: 15px 40px;
+    font-size: 24px;
+    font-family: inherit;
+    cursor: pointer;
+    margin-top: 10px;
+    transition: background 0.2s, color 0.2s;
+}
+
+.submit-btn:hover {
+    background: #000;
+    color: #fff;
+}
+
+/* ================= АДАПТИВНОСТЬ ================= */
+@media (max-width: 768px) {
+    .games-grid {
+        flex-direction: column; 
+        align-items: center;
+        gap: 20px;
+    }
+}
+/* Поддержка поля с цифрами в формах */
+.form-group input[type="number"] {
+    width: 100%;
+    border: 3px solid #000;
+    padding: 15px;
+    font-size: 16px;
+    font-family: inherit;
+    outline: none;
+    background: #fff;
+    height: 60px;
+}

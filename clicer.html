@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Кликер</title>
+    <link rel="stylesheet" href="style.css"> <!-- Один файл стилей для всего -->
+</head>
+<!-- ВОТ ЗДЕСЬ ДОБАВЛЕН КЛАСС clicker-body -->
+<body class="clicker-body">
+    
+
+    <!-- Шапка (чтобы можно было вернуться назад) -->
+    <header class="header" style="width: 100%; margin-bottom: 20px; background: transparent;">
+        <a href="index.html" class="logo-text" style="color: #00a8ff;">← На главную</a>
+    </header>
+
+    <!-- Счётчик -->
+    <div class="score-board">
+        <h1>Ваши очки:</h1>
+        <div class="score-display"><span id="score">0</span></div>
+    </div>
+
+    <!-- Кнопка с котом -->
+    <div class="click-zone" id="clickArea">
+        <img src="imgs/cat.jpg" alt="Котик">
+    </div>
+
+    <!-- Магазин -->
+    <div class="shop">
+        <h2>Магазин</h2>
+        
+        <div class="shop-item">
+            <div class="item-info">
+                <span class="item-name">Курсор</span>
+                <span class="item-desc">+1 очко в секунду</span>
+                <span class="item-count" id="count-cursor">Куплено: 0</span>
+            </div>
+            <button class="buy-btn" id="buy-cursor">15</button>
+        </div>
+
+        <div class="shop-item">
+            <div class="item-info">
+                <span class="item-name">Бабушка</span>
+                <span class="item-desc">+5 очков в секунду</span>
+                <span class="item-count" id="count-grandma">Куплено: 0</span>
+            </div>
+            <button class="buy-btn" id="buy-grandma">100</button>
+        </div>
+
+        <div class="shop-item">
+            <div class="item-info">
+                <span class="item-name">Ферма</span>
+                <span class="item-desc">+20 очков в секунду</span>
+                <span class="item-count" id="count-farm">Куплено: 0</span>
+            </div>
+            <button class="buy-btn" id="buy-farm">500</button>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

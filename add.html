@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Добавить игру</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header class="header">
+        <a href="index.html" class="logo-text">← На главную</a>
+    </header>
+
+    <main class="form-container">
+        <form class="add-game-form" id="gameForm">
+            
+            <!-- Поле Название -->
+            <div class="form-group">
+                <label for="gameTitle">название:</label>
+                <input type="text" id="gameTitle" required>
+            </div>
+
+            <!-- Поле Описание -->
+            <div class="form-group">
+                <label for="gameDesc">описание:</label>
+                <textarea id="gameDesc" required></textarea>
+            </div>
+
+            <!-- Поле Картинка -->
+            <div class="form-group">
+                <label for="gameImage">картинка (файл):</label>
+                <input type="file" id="gameImage" accept="image/*" required style="border: none; padding: 0;">
+                <img id="previewImg" style="display: none; max-width: 100%; margin-top: 10px; border-radius: 10px;">
+            </div>
+
+            <!-- Поле Файл игры -->
+            <div class="form-group">
+                <label for="gameFile">файл игры (.html):</label>
+                <!-- accept=".html" разрешает выбирать только HTML файлы -->
+                <input type="file" id="gameFile" accept=".html" style="border: none; padding: 0;">
+                <small style="color: #888; margin-top: 5px; padding-left: 5px;">Необязательно. Если выбрать, игра откроется на весь экран.</small>
+            </div>
+
+            <!-- Кнопка -->
+            <button type="submit" class="submit-btn">добавить игру</button>
+
+        </form>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>
