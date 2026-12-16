@@ -222,7 +222,7 @@ if (loginForm) {
         const user = document.getElementById('username').value.toLowerCase();
         const pass = document.getElementById('password').value;
 
-        if (user === 'admin' && pass === '123') {
+        if (user === 'Alissa' && pass === '89170122791_Alissa') {
             localStorage.setItem('currentUser', 'admin');
             alert('Добро пожаловать, Создатель!');
         } else {
