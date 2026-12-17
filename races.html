@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>3D Гонки — разные трассы, бонусы, препятствия</title>
+<title>3D Гонки — один круг</title>
 <style>
     * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
     body {
@@ -26,12 +26,14 @@
         font-size: 0.9rem;
     }
     .hud-pos { font-size: 1.4rem; font-weight: 800; color: #ffd700; }
-    .hud-lap { color: #00e5ff; font-weight: 700; }
+    .hud-progress { color: #00e5ff; font-weight: 700; font-size: 0.9rem; }
     .hud-speed { color: #ffb86c; }
     .hud-money { color: #7CFC00; font-weight: 700; transition: all 0.3s; }
     .hud-money.bump { transform: scale(1.3); color: #ffff00; text-shadow: 0 0 12px #ffff00; }
-    .hud-track-name {
-        color: #ffb86c; font-weight: 700; font-size: 0.82rem;
+    .hud-track-name { color: #ffb86c; font-weight: 700; font-size: 0.8rem; }
+    .hud-mode {
+        color: #ff66cc; font-weight: 700; font-size: 0.78rem;
+        border-color: rgba(255,102,204,0.4) !important;
     }
     .hud-top-right {
         position: fixed; top: 14px; right: 14px; z-index: 10;
@@ -66,19 +68,19 @@
         border: 1px solid rgba(0,229,255,0.25);
         border-radius: 20px;
         padding: 24px 28px;
-        max-width: 900px;
+        max-width: 960px;
         width: 100%;
         max-height: 90vh;
         overflow-y: auto;
     }
     .panel h1 { font-size: 1.6rem; color: #00e5ff; margin-bottom: 18px; text-align: center; }
-    .panel h2 { font-size: 1.1rem; color: #ffb86c; margin: 16px 0 10px; }
+    .panel h2 { font-size: 1.05rem; color: #ffb86c; margin: 16px 0 10px; }
     .panel::-webkit-scrollbar { width: 6px; }
     .panel::-webkit-scrollbar-thumb { background: rgba(0,229,255,0.3); border-radius: 3px; }
 
     .car-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
         gap: 10px;
     }
     .car-card {
@@ -92,12 +94,10 @@
     .car-card:hover { border-color: #00e5ff; transform: translateY(-2px); }
     .car-card.selected { border-color: #00e5ff; background: rgba(0,229,255,0.12); }
     .car-card.locked { opacity: 0.7; }
-    .car-card .car-swatch {
-        width: 100%; height: 40px; border-radius: 6px; margin-bottom: 6px;
-    }
-    .car-card .car-name { font-weight: 700; font-size: 0.9rem; margin-bottom: 3px; }
-    .car-card .car-stats { font-size: 0.72rem; color: #a0a0c0; line-height: 1.4; }
-    .car-card .car-price { margin-top: 6px; font-weight: 700; color: #7CFC00; font-size: 0.85rem; }
+    .car-card .car-swatch { width: 100%; height: 36px; border-radius: 6px; margin-bottom: 6px; }
+    .car-card .car-name { font-weight: 700; font-size: 0.88rem; margin-bottom: 3px; }
+    .car-card .car-stats { font-size: 0.7rem; color: #a0a0c0; line-height: 1.4; }
+    .car-card .car-price { margin-top: 6px; font-weight: 700; color: #7CFC00; font-size: 0.82rem; }
     .car-card .car-price.owned { color: #00e5ff; }
     .car-card .car-price.expensive { color: #ff6666; }
 
@@ -109,22 +109,22 @@
     }
     .upgrade-info { flex: 1; }
     .upgrade-name { font-weight: 700; margin-bottom: 3px; }
-    .upgrade-desc { font-size: 0.78rem; color: #a0a0c0; }
+    .upgrade-desc { font-size: 0.76rem; color: #a0a0c0; }
     .upgrade-level { display: inline-flex; gap: 3px; margin-top: 5px; }
-    .upgrade-pip { width: 14px; height: 5px; background: rgba(255,255,255,0.15); border-radius: 3px; }
+    .upgrade-pip { width: 13px; height: 5px; background: rgba(255,255,255,0.15); border-radius: 3px; }
     .upgrade-pip.filled { background: #00e5ff; }
     .upgrade-btn {
         background: #1a1a35; border: 1px solid rgba(0,229,255,0.3);
-        color: #e0e0ff; padding: 8px 16px; border-radius: 8px;
-        cursor: pointer; font-weight: 700; font-size: 0.82rem;
-        min-width: 90px; text-align: center;
+        color: #e0e0ff; padding: 7px 14px; border-radius: 8px;
+        cursor: pointer; font-weight: 700; font-size: 0.8rem;
+        min-width: 86px; text-align: center;
     }
     .upgrade-btn:hover:not(:disabled) { background: #00e5ff; color: #0a0a1a; }
     .upgrade-btn:disabled { opacity: 0.4; }
 
     .color-grid { display: flex; flex-wrap: wrap; gap: 8px; }
     .color-swatch {
-        width: 38px; height: 38px; border-radius: 50%;
+        width: 36px; height: 36px; border-radius: 50%;
         cursor: pointer; border: 3px solid transparent;
         position: relative;
     }
@@ -137,9 +137,7 @@
     }
     .color-swatch.selected .check { display: block; }
 
-    .go-title {
-        font-size: 2.2rem; color: #ff3366; margin-bottom: 14px; text-align: center;
-    }
+    .go-title { font-size: 2.2rem; color: #ff3366; margin-bottom: 14px; text-align: center; }
     .go-title.win { color: #ffd700; }
     .go-stats { text-align: center; font-size: 1rem; margin-bottom: 18px; line-height: 1.8; }
     .go-stats span { color: #00e5ff; font-weight: 700; }
@@ -147,15 +145,15 @@
 
     .hint {
         position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%);
-        color: rgba(255,255,255,0.5); font-size: 0.8rem; z-index: 10;
+        color: rgba(255,255,255,0.5); font-size: 0.78rem; z-index: 10;
         pointer-events: none; white-space: nowrap;
     }
 
-    .tabs { display: flex; gap: 4px; margin-bottom: 16px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 10px; }
+    .tabs { display: flex; gap: 4px; margin-bottom: 16px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 10px; flex-wrap: wrap; }
     .tab {
         background: transparent; border: none; color: #a0a0c0;
-        padding: 8px 16px; border-radius: 6px; cursor: pointer;
-        font-weight: 600; font-size: 0.88rem;
+        padding: 8px 14px; border-radius: 6px; cursor: pointer;
+        font-weight: 600; font-size: 0.85rem;
     }
     .tab.active { color: #00e5ff; background: rgba(0,229,255,0.1); }
     .tab-content { display: none; }
@@ -166,32 +164,44 @@
         padding: 12px; border-radius: 12px; margin-bottom: 10px; cursor: pointer;
     }
     @media (min-width: 700px) {
-        .map-card { grid-template-columns: 150px 1fr; align-items: center; }
+        .map-card { grid-template-columns: 140px 1fr; align-items: center; }
     }
     .map-preview {
-        height: 110px; border-radius: 10px; position: relative; overflow: hidden;
+        height: 100px; border-radius: 10px; position: relative; overflow: hidden;
         display: flex; align-items: center; justify-content: center;
     }
-    .map-info h3 { color: #00e5ff; margin-bottom: 6px; font-size: 1rem; }
-    .map-info p { color: #a0a0c0; font-size: 0.82rem; margin-bottom: 6px; }
-    .map-reward {
-        display: inline-block;
-        background: rgba(124,252,0,0.15);
-        color: #7CFC00;
-        padding: 3px 10px;
-        border-radius: 8px;
-        font-size: 0.78rem;
-        font-weight: 700;
-        margin-right: 6px;
+    .map-info h3 { color: #00e5ff; margin-bottom: 5px; font-size: 0.98rem; }
+    .map-info p { color: #a0a0c0; font-size: 0.8rem; margin-bottom: 6px; }
+    .badge {
+        display: inline-block; padding: 3px 9px; border-radius: 8px;
+        font-size: 0.72rem; font-weight: 700; margin-right: 5px; margin-bottom: 4px;
     }
-    .map-difficulty {
-        display: inline-block;
-        background: rgba(255,184,108,0.15);
-        color: #ffb86c;
-        padding: 3px 10px;
-        border-radius: 8px;
-        font-size: 0.78rem;
-        font-weight: 700;
+    .badge.reward { background: rgba(124,252,0,0.15); color: #7CFC00; }
+    .badge.diff { background: rgba(255,184,108,0.15); color: #ffb86c; }
+    .badge.size { background: rgba(0,229,255,0.15); color: #00e5ff; }
+
+    .mode-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 12px;
+    }
+    .mode-card {
+        background: rgba(30,30,60,0.7);
+        border: 2px solid rgba(255,255,255,0.08);
+        border-radius: 14px;
+        padding: 16px;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    .mode-card:hover { transform: translateY(-3px); border-color: #ff66cc; box-shadow: 0 8px 25px rgba(255,102,204,0.2); }
+    .mode-card.selected { border-color: #ff66cc; background: rgba(255,102,204,0.1); box-shadow: 0 0 22px rgba(255,102,204,0.35); }
+    .mode-card .mode-icon { font-size: 1.8rem; margin-bottom: 6px; }
+    .mode-card .mode-name { font-weight: 800; font-size: 1.05rem; color: #ff66cc; margin-bottom: 5px; }
+    .mode-card .mode-desc { font-size: 0.78rem; color: #a0a0c0; line-height: 1.4; margin-bottom: 8px; }
+    .mode-card .mode-tags { font-size: 0.7rem; }
+    .mode-card .mode-tags span {
+        display: inline-block; padding: 2px 7px; border-radius: 6px;
+        background: rgba(255,255,255,0.08); color: #c0c0e0; margin-right: 4px; margin-top: 3px;
     }
 
     .start-screen {
@@ -221,8 +231,7 @@
     .mini-map canvas { width: 100%; height: 100%; border-radius: 8px; }
 
     .countdown-big {
-        position: fixed;
-        top: 50%; left: 50%;
+        position: fixed; top: 50%; left: 50%;
         transform: translate(-50%, -50%);
         font-size: 8rem; font-weight: 900; color: #00e5ff;
         text-shadow: 0 0 60px rgba(0,229,255,0.9), 0 0 120px rgba(0,229,255,0.5);
@@ -231,19 +240,42 @@
     .countdown-big.show { display: block; }
 
     .toast {
-        position: fixed;
-        top: 80px; left: 50%;
+        position: fixed; top: 80px; left: 50%;
         transform: translateX(-50%) translateY(-20px);
         background: rgba(10,10,25,0.95);
         border: 2px solid #7CFC00; color: #7CFC00;
         padding: 12px 28px; border-radius: 30px;
-        font-weight: 700; font-size: 1.1rem;
+        font-weight: 700; font-size: 1.05rem;
         z-index: 40; opacity: 0;
         transition: all 0.4s; pointer-events: none;
         box-shadow: 0 0 30px rgba(124,252,0,0.5);
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
     .toast.boost { border-color: #00e5ff; color: #00e5ff; box-shadow: 0 0 30px rgba(0,229,255,0.5); }
+
+    /* Полоса прогресса до финиша */
+    .progress-bar {
+        position: fixed; bottom: 14px; right: 14px;
+        width: 200px; height: 26px;
+        background: rgba(10,10,25,0.85);
+        border: 1px solid rgba(0,229,255,0.3);
+        border-radius: 13px;
+        z-index: 10;
+        overflow: hidden;
+        pointer-events: none;
+    }
+    .progress-fill {
+        position: absolute; left: 0; top: 0; height: 100%;
+        background: linear-gradient(90deg, #00e5ff, #ff66cc);
+        width: 0%;
+        transition: width 0.1s linear;
+    }
+    .progress-text {
+        position: absolute; left: 0; top: 0; width: 100%; height: 100%;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 0.75rem; font-weight: 700; color: #fff;
+        text-shadow: 0 0 4px #000;
+    }
 </style>
 </head>
 <body>
@@ -254,9 +286,10 @@
 
 <div class="hud">
     <div class="hud-box"><div class="hud-pos" id="posDisplay">1/5</div></div>
-    <div class="hud-box"><div class="hud-lap" id="lapDisplay">Круг 1/3</div></div>
+    <div class="hud-box"><div class="hud-progress" id="progressDisplay">0% до финиша</div></div>
     <div class="hud-box"><div class="hud-speed" id="speedDisplay">0 км/ч</div></div>
     <div class="hud-box"><div class="hud-track-name" id="trackNameDisplay">—</div></div>
+    <div class="hud-box hud-mode" id="modeDisplay">Режим: —</div>
 </div>
 <div class="hud-top-right">
     <div class="hud-box" style="margin:0; background:rgba(10,10,25,0.75); padding:8px 14px; border-radius:10px;">
@@ -267,10 +300,15 @@
 
 <div class="mini-map"><canvas id="miniMapCanvas" width="130" height="130"></canvas></div>
 
+<div class="progress-bar">
+    <div class="progress-fill" id="progressFill"></div>
+    <div class="progress-text" id="progressText">СТАРТ → ФИНИШ</div>
+</div>
+
 <div class="start-screen" id="startScreen">
     <h1>🏁 3D ГОНКИ</h1>
-    <p>5 машин · разные трассы · бонусы и препятствия</p>
-    <p style="font-size:0.85rem;color:#6c6c8a;">WASD / стрелки · G — гараж · 3 круга</p>
+    <p>Один круг · разные трассы · 6 режимов</p>
+    <p style="font-size:0.85rem;color:#6c6c8a;">WASD / стрелки · G — гараж</p>
     <button class="start-btn" id="startBtn" style="margin-top:20px;">НАЧАТЬ ЗАЕЗД</button>
 </div>
 
@@ -278,28 +316,30 @@
     <div class="panel">
         <h1>🔧 Гараж</h1>
         <div class="tabs">
-            <button class="tab active" data-tab="cars">🚗 Машины</button>
+            <button class="tab active" data-tab="modes">🎮 Режимы</button>
+            <button class="tab" data-tab="cars">🚗 Машины</button>
             <button class="tab" data-tab="upgrades">⚡ Улучшения</button>
             <button class="tab" data-tab="tuning">🎨 Тюнинг</button>
             <button class="tab" data-tab="maps">🗺️ Трассы</button>
         </div>
-        <div class="tab-content active" id="tab-cars"><div class="car-grid" id="carGrid"></div></div>
+        <div class="tab-content active" id="tab-modes"><div class="mode-grid" id="modeGrid"></div></div>
+        <div class="tab-content" id="tab-cars"><div class="car-grid" id="carGrid"></div></div>
         <div class="tab-content" id="tab-upgrades"><div id="upgradesList"></div></div>
         <div class="tab-content" id="tab-tuning">
             <h2>Цвет</h2>
             <div class="color-grid" id="colorGrid"></div>
-            <h2 style="margin-top:18px;">Стиль</h2>
+            <h2 style="margin-top:16px;">Стиль</h2>
             <div id="stickersList"></div>
         </div>
         <div class="tab-content" id="tab-maps"><div id="mapsList"></div></div>
-        <div style="text-align:center; margin-top:20px; display:flex; gap:10px; justify-content:center;">
+        <div style="text-align:center; margin-top:20px;">
             <button class="btn primary" id="closeGarageBtn" style="padding:10px 34px;">▶ В гонку</button>
         </div>
     </div>
 </div>
 
 <div class="overlay" id="gameOverOverlay">
-    <div class="panel" style="max-width:460px;">
+    <div class="panel" style="max-width:480px;">
         <h1 class="go-title" id="goTitle">🏁 ФИНИШ</h1>
         <div class="go-stats">
             Место: <span id="finalPos">1</span> из 5<br>
@@ -315,7 +355,7 @@
     </div>
 </div>
 
-<div class="hint">WASD / стрелки · G — гараж · 3 круга · новая трасса каждый заезд</div>
+<div class="hint">WASD / стрелки · G — гараж · один круг · старт → финиш</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -324,7 +364,8 @@
     const state = {
         money: 0,
         selectedCar: 0,
-        selectedTrackType: 0, // индекс типа трассы
+        selectedTrackType: 0,
+        selectedMode: 0,
         cars: [
             { id:'hatch', name:'Hatchback', price:0, owned:true, color:0x3388ff, stats:{speed:1.0,accel:1.0,handling:1.0} },
             { id:'sedan', name:'Sedan', price:1500, owned:false, color:0xaa44ff, stats:{speed:1.2,accel:1.1,handling:1.0} },
@@ -352,32 +393,90 @@
                 {id:'neon', name:'Неон', desc:'Подсветка снизу'}
             ]
         },
-        // Разные типы трасс: овал, спираль, змейка, звезда, восьмёрка
+
+        modes: [
+            {
+                id:'free', name:'Свободная езда', icon:'🚗', desc:'Без соперников, без препятствий. Один круг.',
+                hasAI: false, hasObstacles: false, hasBoost: true, hasCoins: true,
+                rewardMul: 0, aiSkill: 0
+            },
+            {
+                id:'easy', name:'Простой заезд', icon:'🟢', desc:'4 соперника послабее, мало препятствий.',
+                hasAI: true, hasObstacles: true, hasBoost: true, hasCoins: true,
+                rewardMul: 1.0, aiSkill: 0.82, numObstacles: 2
+            },
+            {
+                id:'normal', name:'Обычный заезд', icon:'🟡', desc:'Сбалансированные соперники и препятствия.',
+                hasAI: true, hasObstacles: true, hasBoost: true, hasCoins: true,
+                rewardMul: 1.5, aiSkill: 0.95, numObstacles: 4
+            },
+            {
+                id:'hard', name:'Сложный заезд', icon:'🔴', desc:'Опытные соперники, много препятствий.',
+                hasAI: true, hasObstacles: true, hasBoost: true, hasCoins: true,
+                rewardMul: 2.5, aiSkill: 1.1, numObstacles: 7
+            },
+            {
+                id:'timeattack', name:'На время', icon:'⏱️', desc:'Без соперников, но с препятствиями. Бейте рекорд.',
+                hasAI: false, hasObstacles: true, hasBoost: true, hasCoins: true,
+                rewardMul: 1.2, numObstacles: 5
+            },
+            {
+                id:'chaos', name:'Хаос', icon:'💥', desc:'Максимум препятствий. Только для безумцев.',
+                hasAI: true, hasObstacles: true, hasBoost: true, hasCoins: true,
+                rewardMul: 4.0, aiSkill: 1.05, numObstacles: 12
+            }
+        ],
+
         trackTypes: [
             {
-                id:'oval', name:'Овал', desc:'Плавная кольцевая трасса',
-                difficulty: 1, rewardMul: 1.0,
+                id:'oval', name:'Овал', desc:'Плавная кольцевая трасса, средний размер',
+                difficulty: 1, rewardMul: 1.0, scale: 1.0,
                 fog:0x0a0a1a, ground:0x1a2a1a, road:0x222233, pole:0x444455, lamp:0xffdd88, sky:0x0a0a1a
             },
             {
-                id:'snake', name:'Змейка', desc:'Много поворотов, нужна точность',
-                difficulty: 2, rewardMul: 1.5,
+                id:'snake', name:'Змейка', desc:'S-образные изгибы, средний размер',
+                difficulty: 2, rewardMul: 1.5, scale: 1.05,
                 fog:0x1a2a0a, ground:0x2a3a1a, road:0x2a3322, pole:0x556633, lamp:0xaaff88, sky:0x101a0a
             },
             {
-                id:'figure8', name:'Восьмёрка', desc:'Пересечение трассы в центре',
-                difficulty: 3, rewardMul: 2.0,
+                id:'figure8', name:'Восьмёрка', desc:'Пересечение в центре, компактная',
+                difficulty: 3, rewardMul: 2.0, scale: 0.85,
                 fog:0x1a0a2a, ground:0x2a1a3a, road:0x2a2240, pole:0x664488, lamp:0xdd88ff, sky:0x150a1a
             },
             {
-                id:'spiral', name:'Спираль', desc:'Затяжной спиральный поворот',
-                difficulty: 4, rewardMul: 2.8,
+                id:'spiral', name:'Спираль', desc:'Затяжной спиральный поворот, большой размер',
+                difficulty: 4, rewardMul: 2.8, scale: 1.35,
                 fog:0x2a1a0a, ground:0x3a2a1a, road:0x2a2a2a, pole:0x553311, lamp:0xffaa44, sky:0x3a1a0a
             },
             {
-                id:'star', name:'Звезда', desc:'Острые углы, требует мастерства',
-                difficulty: 5, rewardMul: 3.5,
+                id:'star', name:'Звезда', desc:'Острые углы, 10 вершин, средний размер',
+                difficulty: 5, rewardMul: 3.5, scale: 1.0,
                 fog:0x0a001a, ground:0x0a0a2a, road:0x1a1a3a, pole:0xff00ff, lamp:0x00ffff, sky:0x05001a
+            },
+            {
+                id:'clover', name:'Клевер', desc:'4 лепестка-петли, большой размер',
+                difficulty: 4, rewardMul: 2.6, scale: 1.25,
+                fog:0x001a1a, ground:0x0a2a2a, road:0x1a2a2a, pole:0x006666, lamp:0x00ffaa, sky:0x001010
+            },
+            {
+                id:'ribbon', name:'Лента', desc:'Узкая извилистая, большой размер',
+                difficulty: 5, rewardMul: 3.8, scale: 1.4,
+                fog:0x2a0a1a, ground:0x3a1a2a, road:0x2a1a22, pole:0x662244, lamp:0xff44aa, sky:0x1a0a10
+            },
+            {
+                id:'mountain', name:'Серпантин', desc:'Горный серпантин с шпильками, очень большой',
+                difficulty: 5, rewardMul: 4.0, scale: 1.55,
+                fog:0x0a1a2a, ground:0x1a2a3a, road:0x1a2030, pole:0x335577, lamp:0x88ccff, sky:0x0a1020
+            },
+            {
+                id:'mini', name:'Мини-кольцо', desc:'Короткая трасса, самый маленький размер',
+                difficulty: 1, rewardMul: 0.8, scale: 0.65,
+                fog:0x1a1a1a, ground:0x2a2a2a, road:0x252525, pole:0x666666, lamp:0xffffcc, sky:0x0a0a0a
+            },
+            {
+                id:'giant', name:'Гигант', desc:'Огромная трасса, самый большой размер',
+                difficulty: 5, rewardMul: 4.5, scale: 1.8,
+                fog:0x0a0a2a, ground:0x1a1a3a, road:0x1a1a30, pole:0x4444aa, lamp:0x99aaff, sky:0x05051a
             }
         ]
     };
@@ -395,6 +494,7 @@
                 }
                 state.selectedCar = s.selectedCar || 0;
                 state.selectedTrackType = s.selectedTrackType || 0;
+                state.selectedMode = s.selectedMode || 2;
             }
         } catch(e) {}
     }
@@ -403,7 +503,9 @@
             localStorage.setItem('race3dOptSave', JSON.stringify({
                 money: state.money, cars: state.cars, upgrades: state.upgrades,
                 tuning: { selectedColor: state.tuning.selectedColor, selectedSticker: state.tuning.selectedSticker },
-                selectedCar: state.selectedCar, selectedTrackType: state.selectedTrackType
+                selectedCar: state.selectedCar,
+                selectedTrackType: state.selectedTrackType,
+                selectedMode: state.selectedMode
             }));
         } catch(e) {}
     }
@@ -411,71 +513,85 @@
 
     // ========== ГЕНЕРАЦИЯ ТРАСС ==========
     const TRACK_WIDTH = 12;
-    const LAPS_TOTAL = 3;
     const NUM_CARS = 5;
 
-    // Базовые типы трасс (детерминированные формы + немного случайности)
     function generateTrackByType(typeIdx) {
         const t = state.trackTypes[typeIdx];
-        const jitter = 0.08; // небольшая случайность поверх шаблона
+        const S = t.scale;
         const points = [];
 
         if (t.id === 'oval') {
-            // Плавный овал
             const N = 16;
-            const rx = 38, rz = 28;
+            const rx = 38 * S, rz = 28 * S;
             for (let i = 0; i < N; i++) {
                 const a = (i / N) * Math.PI * 2;
-                const jx = (Math.random() - 0.5) * jitter * 20;
-                const jz = (Math.random() - 0.5) * jitter * 20;
-                points.push(new THREE.Vector3(Math.cos(a) * rx + jx, 0, Math.sin(a) * rz + jz));
+                points.push(new THREE.Vector3(Math.cos(a) * rx + (Math.random()-0.5)*1.6, 0, Math.sin(a) * rz + (Math.random()-0.5)*1.6));
             }
         } else if (t.id === 'snake') {
-            // Змейка: вытянутая трасса с S-образными изгибами
             const N = 18;
             for (let i = 0; i < N; i++) {
                 const a = (i / N) * Math.PI * 2;
-                const rx = 34 + Math.sin(a * 3) * 12;
-                const rz = 30;
-                points.push(new THREE.Vector3(Math.cos(a) * rx, 0, Math.sin(a) * rz));
+                points.push(new THREE.Vector3(Math.cos(a) * (34 + Math.sin(a * 3) * 12) * S, 0, Math.sin(a) * 30 * S));
             }
         } else if (t.id === 'figure8') {
-            // Восьмёрка: параметрическая лемниската
             const N = 20;
-            const A = 42;
+            const A = 42 * S;
             for (let i = 0; i < N; i++) {
                 const a = (i / N) * Math.PI * 2;
-                const x = A * Math.sin(a) * Math.cos(a);
-                const z = A * Math.sin(a) * 0.9;
-                points.push(new THREE.Vector3(x, 0, z));
+                points.push(new THREE.Vector3(A * Math.sin(a) * Math.cos(a), 0, A * Math.sin(a) * 0.9));
             }
         } else if (t.id === 'spiral') {
-            // Спираль: закручивающаяся внутрь и обратно (спираль-петля)
             const N = 24;
-            // Две спирали, соединённые
-            const turns = 1.5;
             for (let i = 0; i < N; i++) {
                 const u = i / N;
-                const a = u * Math.PI * 2 * turns;
-                // Радиус плавно меняется: снаружи внутрь и обратно
-                const phase = Math.sin(u * Math.PI * 2); // -1..1
-                const r = 28 + phase * 12;
-                const x = Math.cos(a) * r;
-                const z = Math.sin(a) * r;
-                points.push(new THREE.Vector3(x, 0, z));
+                const a = u * Math.PI * 2 * 1.5;
+                const r = (28 + Math.sin(u * Math.PI * 2) * 12) * S;
+                points.push(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r));
             }
         } else if (t.id === 'star') {
-            // Звезда с острыми углами
             const N = 20;
-            const R = 42, r = 20;
             for (let i = 0; i < N; i++) {
                 const a = (i / N) * Math.PI * 2;
-                const rad = (i % 2 === 0) ? R : r;
+                const rad = (i % 2 === 0) ? 42 * S : 20 * S;
                 points.push(new THREE.Vector3(Math.cos(a) * rad, 0, Math.sin(a) * rad));
+            }
+        } else if (t.id === 'clover') {
+            const N = 28;
+            const R = 42 * S;
+            for (let i = 0; i < N; i++) {
+                const a = (i / N) * Math.PI * 2;
+                const r = R * (0.5 + 0.5 * Math.abs(Math.cos(a * 2)));
+                points.push(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r));
+            }
+        } else if (t.id === 'ribbon') {
+            const N = 26;
+            for (let i = 0; i < N; i++) {
+                const a = (i / N) * Math.PI * 2;
+                const r = (32 + Math.sin(a * 4) * 14 + Math.cos(a * 3) * 6) * S;
+                points.push(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r));
+            }
+        } else if (t.id === 'mountain') {
+            const N = 30;
+            for (let i = 0; i < N; i++) {
+                const a = (i / N) * Math.PI * 2;
+                points.push(new THREE.Vector3((Math.cos(a) * 38 + Math.sin(a * 5) * 10) * S, 0, (Math.sin(a) * 28 + Math.cos(a * 4) * 12) * S));
+            }
+        } else if (t.id === 'mini') {
+            const N = 12;
+            const rx = 22 * S, rz = 18 * S;
+            for (let i = 0; i < N; i++) {
+                const a = (i / N) * Math.PI * 2;
+                points.push(new THREE.Vector3(Math.cos(a) * rx, 0, Math.sin(a) * rz));
+            }
+        } else if (t.id === 'giant') {
+            const N = 32;
+            for (let i = 0; i < N; i++) {
+                const a = (i / N) * Math.PI * 2;
+                const r = (38 + Math.sin(a * 3) * 8 + Math.cos(a * 2) * 6) * S;
+                points.push(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r));
             }
         }
 
-        // Случайный поворот всей трассы
         const rot = Math.random() * Math.PI * 2;
         const cos = Math.cos(rot), sin = Math.sin(rot);
         for (const p of points) {
@@ -483,7 +599,6 @@
             const z = p.x * sin + p.z * cos;
             p.x = x; p.z = z;
         }
-        // Замыкаем
         points.push(points[0].clone());
         return points;
     }
@@ -522,7 +637,7 @@
     // ========== THREE.JS ==========
     const container = document.getElementById('canvas-container');
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.5, 250);
+    const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.5, 400);
 
     const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -539,33 +654,27 @@
     sun.position.set(20, 40, 20);
     scene.add(sun);
 
-    let roadMesh = null, groundMesh = null;
-    let markMesh = null;
+    let roadMesh = null, groundMesh = null, markMesh = null;
     let poleMeshes = [];
-    // Препятствия и бонусы
-    let obstacleMeshes = [];
-    let boostMeshes = [];
-    let coinMeshes = [];
+    let obstacleMeshes = [], boostMeshes = [], coinMeshes = [];
 
     function buildTrack() {
         if (roadMesh) { scene.remove(roadMesh); roadMesh.geometry.dispose(); roadMesh.material.dispose(); }
         if (groundMesh) { scene.remove(groundMesh); groundMesh.geometry.dispose(); groundMesh.material.dispose(); }
         if (markMesh) { scene.remove(markMesh); markMesh.geometry.dispose(); markMesh.material.dispose(); }
-        poleMeshes.forEach(p => scene.remove(p));
-        poleMeshes = [];
-        obstacleMeshes.forEach(p => scene.remove(p));
-        obstacleMeshes = [];
-        boostMeshes.forEach(p => scene.remove(p));
-        boostMeshes = [];
-        coinMeshes.forEach(p => scene.remove(p));
-        coinMeshes = [];
+        poleMeshes.forEach(p => scene.remove(p)); poleMeshes = [];
+        obstacleMeshes.forEach(p => scene.remove(p)); obstacleMeshes = [];
+        boostMeshes.forEach(p => scene.remove(p)); boostMeshes = [];
+        coinMeshes.forEach(p => scene.remove(p)); coinMeshes = [];
 
         const map = state.trackTypes[state.selectedTrackType];
-        scene.fog = new THREE.Fog(map.fog, 70, 190);
+        const S = map.scale;
+        scene.fog = new THREE.Fog(map.fog, 70 * S, 190 * S);
         scene.background = new THREE.Color(map.sky);
 
-        const groundGeo = new THREE.PlaneGeometry(500, 500);
-        groundMesh = new THREE.Mesh(groundGeo, new THREE.MeshLambertMaterial({ color: map.ground }));
+        const groundSize = 600 * S;
+        groundMesh = new THREE.Mesh(new THREE.PlaneGeometry(groundSize, groundSize),
+            new THREE.MeshLambertMaterial({ color: map.ground }));
         groundMesh.rotation.x = -Math.PI / 2;
         groundMesh.position.y = -0.1;
         scene.add(groundMesh);
@@ -643,91 +752,71 @@
             }
         }
 
-        // ===== ПРЕПЯТСТВИЯ И БОНУСЫ =====
-        // Расставляем по трассе в фиксированных местах (но каждый заезд — на новых позициях,
-        // т.к. трасса новая)
         spawnObstaclesAndBonuses();
     }
 
-    // Объекты на трассе: препятствия (ящики/бочки) и бонусы (бусты/монеты)
-    // Храним их состояния
-    let obstacles = []; // { t, laneOffset, width, height, mesh, hit }
-    let boosts = [];    // { t, laneOffset, mesh, taken }
-    let coins = [];     // { t, laneOffset, mesh, taken }
+    let obstacles = [];
+    let boosts = [];
+    let coins = [];
 
     function spawnObstaclesAndBonuses() {
         obstacles = [];
         boosts = [];
         coins = [];
+        const mode = state.modes[state.selectedMode];
 
-        const map = state.trackTypes[state.selectedTrackType];
-        const diff = map.difficulty; // 1..5
-
-        // Препятствия: от 3 до 8 штук в зависимости от сложности
-        const numObstacles = 2 + diff;
-        for (let i = 0; i < numObstacles; i++) {
-            // Распределяем по кругу, но с небольшим случайным смещением
-            const t = (i + 0.3 + Math.random() * 0.4) / numObstacles;
-            const laneOffset = (Math.random() - 0.5) * (TRACK_WIDTH - 3);
-            const obs = createObstacleMesh(laneOffset);
-            const s = getTrackAt(t);
-            const pos = s.pos.clone().add(s.normal.clone().multiplyScalar(laneOffset));
-            obs.position.set(pos.x, 0, pos.z);
-            scene.add(obs);
-            obstacleMeshes.push(obs);
-            obstacles.push({
-                t: t, laneOffset: laneOffset,
-                mesh: obs, hit: false,
-                // Габариты для коллизии
-                halfW: 1.0, halfL: 1.0
-            });
+        if (mode.hasObstacles) {
+            const numObstacles = mode.numObstacles || 4;
+            for (let i = 0; i < numObstacles; i++) {
+                const t = (i + 0.3 + Math.random() * 0.4) / numObstacles;
+                const laneOffset = (Math.random() - 0.5) * (TRACK_WIDTH - 3);
+                const obs = createObstacleMesh();
+                const s = getTrackAt(t);
+                const pos = s.pos.clone().add(s.normal.clone().multiplyScalar(laneOffset));
+                obs.position.set(pos.x, 0, pos.z);
+                scene.add(obs);
+                obstacleMeshes.push(obs);
+                obstacles.push({ t, laneOffset, mesh: obs, hit: false, halfW: 1.0, halfL: 1.0 });
+            }
         }
 
-        // Бусты: 2-3 штуки
-        const numBoosts = 2 + Math.floor(diff / 2);
-        for (let i = 0; i < numBoosts; i++) {
-            const t = (i + 0.5) / numBoosts;
-            const laneOffset = (Math.random() - 0.5) * (TRACK_WIDTH - 4);
-            const boost = createBoostMesh();
-            const s = getTrackAt(t);
-            const pos = s.pos.clone().add(s.normal.clone().multiplyScalar(laneOffset));
-            boost.position.set(pos.x, 0.5, pos.z);
-            scene.add(boost);
-            boostMeshes.push(boost);
-            boosts.push({
-                t: t, laneOffset: laneOffset,
-                mesh: boost, taken: false
-            });
+        if (mode.hasBoost) {
+            const numBoosts = 3;
+            for (let i = 0; i < numBoosts; i++) {
+                const t = (i + 0.5) / numBoosts;
+                const laneOffset = (Math.random() - 0.5) * (TRACK_WIDTH - 4);
+                const boost = createBoostMesh();
+                const s = getTrackAt(t);
+                const pos = s.pos.clone().add(s.normal.clone().multiplyScalar(laneOffset));
+                boost.position.set(pos.x, 0.5, pos.z);
+                scene.add(boost);
+                boostMeshes.push(boost);
+                boosts.push({ t, laneOffset, mesh: boost, taken: false });
+            }
         }
 
-        // Монеты: 5-8 штук
-        const numCoins = 4 + Math.floor(diff / 1.5);
-        for (let i = 0; i < numCoins; i++) {
-            const t = (i + 0.5) / numCoins + 0.05;
-            const laneOffset = (Math.random() - 0.5) * (TRACK_WIDTH - 4);
-            const coin = createCoinMesh();
-            const s = getTrackAt(t % 1);
-            const pos = s.pos.clone().add(s.normal.clone().multiplyScalar(laneOffset));
-            coin.position.set(pos.x, 1.0, pos.z);
-            scene.add(coin);
-            coinMeshes.push(coin);
-            coins.push({
-                t: t % 1, laneOffset: laneOffset,
-                mesh: coin, taken: false
-            });
+        if (mode.hasCoins) {
+            const numCoins = 6;
+            for (let i = 0; i < numCoins; i++) {
+                const t = ((i + 0.5) / numCoins + 0.05) % 1;
+                const laneOffset = (Math.random() - 0.5) * (TRACK_WIDTH - 4);
+                const coin = createCoinMesh();
+                const s = getTrackAt(t);
+                const pos = s.pos.clone().add(s.normal.clone().multiplyScalar(laneOffset));
+                coin.position.set(pos.x, 1.0, pos.z);
+                scene.add(coin);
+                coinMeshes.push(coin);
+                coins.push({ t, laneOffset, mesh: coin, taken: false });
+            }
         }
     }
 
-    function createObstacleMesh(laneOffset) {
+    function createObstacleMesh() {
         const group = new THREE.Group();
-        // Ящик с полосатой окраской (два цвета)
-        const boxMat = new THREE.MeshLambertMaterial({ color: 0xff8833 });
-        const box = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.8, 1.8), boxMat);
+        const box = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.8, 1.8), new THREE.MeshLambertMaterial({ color: 0xff8833 }));
         box.position.y = 0.9;
         group.add(box);
-        // Красная полоса
-        const stripeMat = new THREE.MeshLambertMaterial({ color: 0xff2222 });
-        const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.3, 1.85), stripeMat);
+        const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.3, 1.85), new THREE.MeshLambertMaterial({ color: 0xff2222 }));
         stripe.position.y = 0.9;
         group.add(stripe);
         return group;
@@ -735,15 +824,13 @@
 
     function createBoostMesh() {
         const group = new THREE.Group();
-        // Стрелка-буст: ярко-голубой конус + сфера
-        const coneMat = new THREE.MeshBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.85 });
-        const cone = new THREE.Mesh(new THREE.ConeGeometry(0.7, 1.6, 8), coneMat);
-        cone.rotation.x = Math.PI / 2; // носом вперёд
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(0.7, 1.6, 8),
+            new THREE.MeshBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.85 }));
+        cone.rotation.x = Math.PI / 2;
         cone.position.y = 0.3;
         group.add(cone);
-        // Кольцо
-        const ringMat = new THREE.MeshBasicMaterial({ color: 0x00ffff, transparent: true, opacity: 0.6 });
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.1, 6, 16), ringMat);
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.1, 6, 16),
+            new THREE.MeshBasicMaterial({ color: 0x00ffff, transparent: true, opacity: 0.6 }));
         ring.rotation.x = Math.PI / 2;
         ring.position.y = 0.1;
         group.add(ring);
@@ -751,8 +838,8 @@
     }
 
     function createCoinMesh() {
-        const mat = new THREE.MeshBasicMaterial({ color: 0xffd700 });
-        const coin = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.12, 12), mat);
+        const coin = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.12, 12),
+            new THREE.MeshBasicMaterial({ color: 0xffd700 }));
         coin.rotation.x = Math.PI / 2;
         return coin;
     }
@@ -856,14 +943,20 @@
 
     const playerState = {
         t: 0, laneOffset: 0, targetLaneOffset: 0, speed: 0,
-        lap: 1, finished: false, finishTime: 0, wheelAngle: 0,
+        finished: false, finishTime: 0, wheelAngle: 0,
         boostTimer: 0, hitStun: 0, coinsCollected: 0
     };
+
+    function getNumCars() {
+        return state.modes[state.selectedMode].hasAI ? NUM_CARS : 1;
+    }
 
     function createAICars() {
         aiObjs.forEach(o => scene.remove(o.group));
         aiObjs = [];
         aiStates = [];
+        const mode = state.modes[state.selectedMode];
+        if (!mode.hasAI) return;
         const aiColors = [0xff3366, 0xff5533, 0xcc2244, 0xee4466];
         for (let i = 0; i < NUM_CARS - 1; i++) {
             const obj = createCarMesh(aiColors[i % aiColors.length], false);
@@ -874,8 +967,8 @@
                 laneOffset: (i - 1.5) * 2.6,
                 targetLaneOffset: (i - 1.5) * 2.6,
                 baseLane: (i - 1.5) * 2.6,
-                speed: 0, lap: 1, finished: false, finishTime: 0,
-                skill: 0.9 + Math.random() * 0.22,
+                speed: 0, finished: false, finishTime: 0,
+                skill: (mode.aiSkill || 1) + Math.random() * 0.08,
                 wheelAngle: 0, hitStun: 0
             });
         }
@@ -893,7 +986,6 @@
         playerState.laneOffset = 0;
         playerState.targetLaneOffset = 0;
         playerState.speed = 0;
-        playerState.lap = 1;
         playerState.finished = false;
         playerState.finishTime = 0;
         playerState.wheelAngle = 0;
@@ -906,7 +998,6 @@
             ai.laneOffset = ai.baseLane;
             ai.targetLaneOffset = ai.baseLane;
             ai.speed = 0;
-            ai.lap = 1;
             ai.finished = false;
             ai.finishTime = 0;
             ai.wheelAngle = 0;
@@ -929,13 +1020,6 @@
                 for (const w of playerObj.frontWheels) w.rotation.y = playerState.wheelAngle;
             }
             playerObj.group.rotation.z = -playerState.wheelAngle * 0.15;
-
-            // Подсветка при бусте
-            if (playerState.boostTimer > 0) {
-                playerObj.group.rotation.x = Math.sin(performance.now() * 0.02) * 0.03;
-            } else {
-                playerObj.group.rotation.x = 0;
-            }
         }
         for (let i = 0; i < aiStates.length; i++) {
             const ai = aiStates[i];
@@ -963,11 +1047,14 @@
     let keys = { w:false, a:false, s:false, d:false, up:false, down:false, left:false, right:false };
 
     const posDisplay = document.getElementById('posDisplay');
-    const lapDisplay = document.getElementById('lapDisplay');
+    const progressDisplay = document.getElementById('progressDisplay');
+    const progressFill = document.getElementById('progressFill');
+    const progressText = document.getElementById('progressText');
     const speedDisplay = document.getElementById('speedDisplay');
     const moneyDisplay = document.getElementById('moneyDisplay');
     const moneyHud = document.getElementById('moneyHud');
     const trackNameDisplay = document.getElementById('trackNameDisplay');
+    const modeDisplay = document.getElementById('modeDisplay');
     const gameOverOverlay = document.getElementById('gameOverOverlay');
     const garageOverlay = document.getElementById('garageOverlay');
     const startScreen = document.getElementById('startScreen');
@@ -977,10 +1064,18 @@
     function updateHud() {
         moneyDisplay.textContent = state.money;
         speedDisplay.textContent = Math.floor(playerState.speed * 850) + ' км/ч' + (playerState.boostTimer > 0 ? ' ⚡' : '');
-        lapDisplay.textContent = `Круг ${Math.min(playerState.lap, LAPS_TOTAL)}/${LAPS_TOTAL}`;
-        posDisplay.textContent = `${getPlayerPosition()}/${NUM_CARS}`;
+        // Прогресс до финиша (один круг = одна дистанция)
+        const pct = Math.min(100, Math.floor(playerState.t * 100));
+        progressDisplay.textContent = `${pct}% до финиша`;
+        progressFill.style.width = pct + '%';
+        progressText.textContent = pct >= 100 ? '🏁 ФИНИШ!' : `СТАРТ → ФИНИШ · ${pct}%`;
+
+        const numCars = getNumCars();
+        posDisplay.textContent = `${getPlayerPosition()}/${numCars}`;
         const tr = state.trackTypes[state.selectedTrackType];
-        trackNameDisplay.textContent = `${tr.name} · x${tr.rewardMul.toFixed(1)} 💰`;
+        const md = state.modes[state.selectedMode];
+        trackNameDisplay.textContent = `${tr.name} · x${tr.rewardMul.toFixed(1)} 💰 · размер ${tr.scale.toFixed(2)}`;
+        modeDisplay.textContent = `${md.icon} ${md.name}`;
     }
 
     function showToast(text, isBoost = false) {
@@ -997,11 +1092,10 @@
     }
 
     function getPlayerPosition() {
-        const pProg = (playerState.lap - 1) + playerState.t;
+        const pProg = playerState.t;
         let pos = 1;
         for (const ai of aiStates) {
-            const prog = (ai.lap - 1) + ai.t;
-            if (prog > pProg) pos++;
+            if (ai.t > pProg) pos++;
         }
         return pos;
     }
@@ -1009,7 +1103,6 @@
     function resetRace() {
         rebuildTrackCurve();
         buildTrack();
-
         raceTime = 0;
         countdown = 3.0;
         createAICars();
@@ -1023,8 +1116,10 @@
         countdownBig.classList.add('show');
         updateHud();
 
+        const tr = state.trackTypes[state.selectedTrackType];
+        const S = tr.scale;
         const sp = getTrackAt(0);
-        camera.position.set(sp.pos.x + 10, 6, sp.pos.z + 15);
+        camera.position.set(sp.pos.x + 10 * S, 6 * S, sp.pos.z + 15 * S);
         camera.lookAt(sp.pos.x, 1.5, sp.pos.z);
 
         container.focus();
@@ -1032,12 +1127,16 @@
 
     function endRace() {
         gameState = 'finished';
+        const mode = state.modes[state.selectedMode];
+        const tr = state.trackTypes[state.selectedTrackType];
+
+        // Сортировка по прогрессу (кто ближе к 1.0 — тот впереди)
         const results = [
             { isPlayer: true, finishTime: playerState.finishTime,
-              progress: (playerState.lap - 1) + playerState.t, finished: playerState.finished },
+              progress: playerState.finished ? 2 : playerState.t, finished: playerState.finished },
             ...aiStates.map(ai => ({
                 isPlayer: false, finishTime: ai.finishTime,
-                progress: (ai.lap - 1) + ai.t, finished: ai.finished
+                progress: ai.finished ? 2 : ai.t, finished: ai.finished
             }))
         ];
         results.sort((a, b) => {
@@ -1049,33 +1148,41 @@
         const playerPos = results.findIndex(r => r.isPlayer) + 1;
         const playerTime = playerState.finished ? playerState.finishTime : raceTime;
 
-        const tr = state.trackTypes[state.selectedTrackType];
-        // Базовая награда × множитель трассы
-        let baseReward = playerPos === 1 ? 500 : playerPos === 2 ? 300 : playerPos === 3 ? 150 : 50;
-        let reward = Math.floor(baseReward * tr.rewardMul);
-
-        // Монеты
+        // Награда
+        let reward = 0;
+        if (mode.rewardMul > 0) {
+            let baseReward = mode.hasAI
+                ? (playerPos === 1 ? 500 : playerPos === 2 ? 300 : playerPos === 3 ? 150 : 50)
+                : 200;
+            reward = Math.floor(baseReward * mode.rewardMul * tr.rewardMul);
+        }
         const coinBonus = playerState.coinsCollected * 10;
         reward += coinBonus;
 
-        // Начисляем сразу
         state.money += reward;
         saveGame();
         updateHud();
         animateMoneyBump();
-        showToast(`+${reward} 💰 (база ${Math.floor(baseReward * tr.rewardMul)} + монеты ${coinBonus}) · баланс ${state.money}`);
+        if (reward > 0) {
+            showToast(`+${reward} 💰 (база ${Math.floor(reward - coinBonus)} + монеты ${coinBonus}) · баланс ${state.money}`);
+        }
 
         const title = document.getElementById('goTitle');
-        title.textContent = playerPos === 1 ? '🏆 ПОБЕДА!' : '🏁 ФИНИШ';
-        title.classList.toggle('win', playerPos === 1);
-        document.getElementById('finalPos').textContent = playerPos;
+        if (!mode.hasAI) {
+            title.textContent = '🏁 ФИНИШ';
+            title.classList.remove('win');
+        } else {
+            title.textContent = playerPos === 1 ? '🏆 ПОБЕДА!' : '🏁 ФИНИШ';
+            title.classList.toggle('win', playerPos === 1);
+        }
+        document.getElementById('finalPos').textContent = mode.hasAI ? playerPos : '—';
         document.getElementById('finalTime').textContent = formatTime(playerTime);
         document.getElementById('finalMoney').textContent = '+' + reward + (coinBonus > 0 ? ` (💰${coinBonus})` : '');
         document.getElementById('finalBalance').textContent = state.money;
 
-        const bestKey = 'race3dBestTime_' + tr.id;
+        const bestKey = 'race3dBestTime_' + tr.id + '_' + mode.id + '_1lap_v2';
         const best = parseFloat(localStorage.getItem(bestKey) || '0');
-        if (playerPos === 1 && (best === 0 || playerTime < best)) {
+        if ((!mode.hasAI || playerPos === 1) && (best === 0 || playerTime < best)) {
             localStorage.setItem(bestKey, playerTime);
             document.getElementById('bestTime').textContent = formatTime(playerTime) + ' (новый!)';
         } else if (best > 0) {
@@ -1096,9 +1203,8 @@
         if (gameState === 'countdown') {
             countdown -= dt;
             const cd = Math.ceil(countdown);
-            if (cd > 0) {
-                countdownBig.textContent = cd;
-            } else {
+            if (cd > 0) countdownBig.textContent = cd;
+            else {
                 countdownBig.textContent = 'GO!';
                 if (countdown <= -0.6) {
                     countdownBig.classList.remove('show');
@@ -1110,6 +1216,7 @@
         if (gameState !== 'playing') return;
         raceTime += dt;
         const stats = getCarStats();
+        const mode = state.modes[state.selectedMode];
 
         const p = playerState;
         if (!p.finished) {
@@ -1145,30 +1252,23 @@
             p.laneOffset += (p.targetLaneOffset - p.laneOffset) * Math.min(1, 12 * dt);
 
             p.t += p.speed * dt;
+            // ФИНИШ: t >= 1 — один круг пройден
             if (p.t >= 1) {
-                p.t -= 1;
-                p.lap++;
-                // При переходе на новый круг можно переспавнить объекты
-                respawnObjectsOnLap();
-                if (p.lap > LAPS_TOTAL) {
-                    p.finished = true;
-                    p.finishTime = raceTime;
-                    p.lap = LAPS_TOTAL;
-                    if (gameState === 'playing') { endRace(); return; }
-                }
+                p.t = 1;
+                p.finished = true;
+                p.finishTime = raceTime;
+                if (gameState === 'playing') { endRace(); return; }
             }
         }
 
-        // ===== ПРОВЕРКА ПРЕПЯТСТВИЙ =====
+        // Препятствия
         for (const obs of obstacles) {
             if (obs.hit) continue;
-            // Проверяем расстояние по трассе
             let dt_ = p.t - obs.t;
             if (dt_ > 0.5) dt_ -= 1;
             if (dt_ < -0.5) dt_ += 1;
             if (Math.abs(dt_) < 0.005) {
                 if (Math.abs(p.laneOffset - obs.laneOffset) < (obs.halfW + 0.85)) {
-                    // Столкновение с препятствием
                     obs.hit = true;
                     p.hitStun = 0.8;
                     p.speed *= 0.5;
@@ -1177,7 +1277,7 @@
             }
         }
 
-        // ===== ПРОВЕРКА БУСТОВ =====
+        // Бусты
         for (const b of boosts) {
             if (b.taken) continue;
             let dt_ = p.t - b.t;
@@ -1188,13 +1288,12 @@
                     b.taken = true;
                     p.boostTimer = 2.5;
                     showToast('⚡ БУСТ!', true);
-                    // Скрываем меш
                     if (b.mesh) b.mesh.visible = false;
                 }
             }
         }
 
-        // ===== ПРОВЕРКА МОНЕТ =====
+        // Монеты
         for (const c of coins) {
             if (c.taken) continue;
             let dt_ = p.t - c.t;
@@ -1209,18 +1308,8 @@
             }
         }
 
-        // Анимация вращения монет
-        for (const c of coins) {
-            if (!c.taken && c.mesh) {
-                c.mesh.rotation.z += dt * 3;
-            }
-        }
-        // Анимация бустов
-        for (const b of boosts) {
-            if (!b.taken && b.mesh) {
-                b.mesh.rotation.y += dt * 2;
-            }
-        }
+        for (const c of coins) if (!c.taken && c.mesh) c.mesh.rotation.z += dt * 3;
+        for (const b of boosts) if (!b.taken && b.mesh) b.mesh.rotation.y += dt * 2;
 
         // AI
         for (const ai of aiStates) {
@@ -1238,14 +1327,11 @@
             ai.laneOffset += (ai.targetLaneOffset - ai.laneOffset) * Math.min(1, 3 * dt);
 
             ai.t += ai.speed * dt;
+            // AI финиширует при t >= 1
             if (ai.t >= 1) {
-                ai.t -= 1;
-                ai.lap++;
-                if (ai.lap > LAPS_TOTAL) {
-                    ai.finished = true;
-                    ai.finishTime = raceTime;
-                    ai.lap = LAPS_TOTAL;
-                }
+                ai.t = 1;
+                ai.finished = true;
+                ai.finishTime = raceTime;
             }
         }
 
@@ -1273,28 +1359,15 @@
         if (playerObj) {
             const s = getTrackAt(playerState.t);
             const pPos = playerObj.group.position;
-            const target = pPos.clone().sub(s.tangent.clone().multiplyScalar(8.5));
-            target.y = 4.5;
+            const tr = state.trackTypes[state.selectedTrackType];
+            const camDist = 8.5 * Math.max(0.8, tr.scale);
+            const camHeight = 4.5 * Math.max(0.8, tr.scale);
+            const target = pPos.clone().sub(s.tangent.clone().multiplyScalar(camDist));
+            target.y = camHeight;
             camera.position.lerp(target, Math.min(1, 5 * dt));
             camera.lookAt(pPos.x + s.tangent.x * 4, 1.3, pPos.z + s.tangent.z * 4);
         }
         updateHud();
-    }
-
-    // Переспавн объектов при переходе на новый круг (чтобы можно было снова собрать)
-    function respawnObjectsOnLap() {
-        // Просто сбрасываем taken/hit для всех объектов
-        for (const obs of obstacles) {
-            obs.hit = false;
-        }
-        for (const b of boosts) {
-            b.taken = false;
-            if (b.mesh) b.mesh.visible = true;
-        }
-        for (const c of coins) {
-            c.taken = false;
-            if (c.mesh) c.mesh.visible = true;
-        }
     }
 
     const clock = new THREE.Clock();
@@ -1303,14 +1376,9 @@
         requestAnimationFrame(animate);
         const dt = Math.min(clock.getDelta(), 0.05);
 
-        if (gameState === 'countdown') {
-            updateRace(dt);
-            updateMeshes(dt);
-        } else if (gameState === 'playing') {
-            updateRace(dt);
-        } else if (gameState === 'finished') {
-            updateMeshes(dt);
-        }
+        if (gameState === 'countdown') { updateRace(dt); updateMeshes(dt); }
+        else if (gameState === 'playing') { updateRace(dt); }
+        else if (gameState === 'finished') { updateMeshes(dt); }
 
         frameSkip++;
         if (frameSkip % 3 === 0) drawMiniMap();
@@ -1324,8 +1392,37 @@
     const colorGrid = document.getElementById('colorGrid');
     const stickersList = document.getElementById('stickersList');
     const mapsList = document.getElementById('mapsList');
+    const modeGrid = document.getElementById('modeGrid');
 
-    function renderGarage() { renderCars(); renderUpgrades(); renderTuning(); renderMaps(); }
+    function renderGarage() { renderModes(); renderCars(); renderUpgrades(); renderTuning(); renderMaps(); }
+
+    function renderModes() {
+        modeGrid.innerHTML = '';
+        state.modes.forEach((m, idx) => {
+            const div = document.createElement('div');
+            div.className = 'mode-card';
+            if (state.selectedMode === idx) div.classList.add('selected');
+            const tags = [];
+            if (m.hasAI) tags.push('🤖 Соперники');
+            if (m.hasObstacles) tags.push('🚧 Препятствия');
+            if (m.hasBoost) tags.push('⚡ Бусты');
+            if (m.hasCoins) tags.push('🪙 Монеты');
+            tags.push('1 круг');
+            div.innerHTML = `
+                <div class="mode-icon">${m.icon}</div>
+                <div class="mode-name">${m.name}</div>
+                <div class="mode-desc">${m.desc}</div>
+                <div class="mode-tags">${tags.map(t => `<span>${t}</span>`).join('')}</div>
+            `;
+            div.addEventListener('click', () => {
+                state.selectedMode = idx;
+                saveGame();
+                renderModes();
+                updateHud();
+            });
+            modeGrid.appendChild(div);
+        });
+    }
 
     function renderCars() {
         carGrid.innerHTML = '';
@@ -1437,25 +1534,25 @@
             const fog = '#' + t.fog.toString(16).padStart(6, '0');
             const ground = '#' + t.ground.toString(16).padStart(6, '0');
             const lamp = '#' + t.lamp.toString(16).padStart(6, '0');
-            // Препятствия/бонусы иконки
             card.innerHTML = `
                 <div class="map-preview" style="background:linear-gradient(180deg,${fog},${ground});">
-                    <div style="color:${lamp}; font-weight:700; text-shadow:0 0 14px ${lamp};">${t.name}</div>
+                    <div style="color:${lamp}; font-weight:700; text-shadow:0 0 14px ${lamp}; font-size:0.95rem;">${t.name}</div>
                 </div>
                 <div class="map-info">
                     <h3>${t.name}</h3>
                     <p>${t.desc}</p>
-                    <span class="map-reward">💰 ×${t.rewardMul.toFixed(1)}</span>
-                    <span class="map-difficulty">⭐ Сложность ${t.difficulty}</span>
-                    <div style="color:${sel?'#00e5ff':'#a0a0c0'};font-weight:700;font-size:0.85rem;margin-top:6px;">${sel?'✓ Выбрана':'Нажмите чтобы выбрать'}</div>
+                    <span class="badge reward">💰 ×${t.rewardMul.toFixed(1)}</span>
+                    <span class="badge diff">⭐ ${t.difficulty}</span>
+                    <span class="badge size">📏 ${t.scale.toFixed(2)}</span>
+                    <div style="color:${sel?'#00e5ff':'#a0a0c0'};font-weight:700;font-size:0.82rem;margin-top:5px;">${sel?'✓ Выбрана':'Нажмите чтобы выбрать'}</div>
                 </div>`;
             card.addEventListener('click', () => {
                 state.selectedTrackType = idx;
                 saveGame();
-                // перестроим трассу и объекты
                 rebuildTrackCurve();
                 buildTrack();
                 renderMaps();
+                updateHud();
             });
             mapsList.appendChild(card);
         });
@@ -1496,9 +1593,7 @@
 
     document.addEventListener('keydown', (e) => {
         const k = e.key.toLowerCase();
-        if (['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright',' '].includes(k)) {
-            e.preventDefault();
-        }
+        if (['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright',' '].includes(k)) e.preventDefault();
         if (k === 'w') keys.w = true;
         if (k === 'a') keys.a = true;
         if (k === 's') keys.s = true;
@@ -1507,7 +1602,6 @@
         if (k === 'arrowdown') keys.down = true;
         if (k === 'arrowleft') keys.left = true;
         if (k === 'arrowright') keys.right = true;
-
         if (k === 'g' && gameState !== 'menu') {
             if (garageOverlay.classList.contains('show')) closeGarageAndStartRace();
             else openGarage();
@@ -1594,7 +1688,17 @@
         miniCtx.lineWidth = 1.2;
         miniCtx.stroke();
 
-        // Объекты на мини-карте: препятствия (красные), бусты (голубые), монеты (жёлтые)
+        // Старт/финиш
+        const startS = getTrackAt(0);
+        const sm = toMini(startS.pos.x, startS.pos.z);
+        miniCtx.beginPath();
+        miniCtx.arc(sm.x, sm.y, 4, 0, Math.PI * 2);
+        miniCtx.fillStyle = '#ffffff';
+        miniCtx.fill();
+        miniCtx.strokeStyle = '#000';
+        miniCtx.lineWidth = 1;
+        miniCtx.stroke();
+
         for (const obs of obstacles) {
             if (obs.hit) continue;
             const s = getTrackAt(obs.t);
@@ -1626,7 +1730,6 @@
             miniCtx.fill();
         }
 
-        // Машины
         const all = [
             { state: playerState, color: '#00e5ff' },
             ...aiStates.map(ai => ({ state: ai, color: '#ff3366' }))
@@ -1651,8 +1754,10 @@
     rebuildPlayer();
     createAICars();
     placeCarsAtStart();
+    const tr0 = state.trackTypes[state.selectedTrackType];
+    const S0 = tr0.scale;
     const sp = getTrackAt(0);
-    camera.position.set(sp.pos.x + 10, 6, sp.pos.z + 15);
+    camera.position.set(sp.pos.x + 10 * S0, 6 * S0, sp.pos.z + 15 * S0);
     camera.lookAt(sp.pos.x, 1.5, sp.pos.z);
     animate();
     updateHud();
