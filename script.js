@@ -302,7 +302,6 @@ if (gamesGrid) {
             const a = document.createElement('a');
             a.className = 'game-card custom-game-card';
 
-            // Если есть ссылка на игру — переходим по ней
             if (game.link) {
                 a.href = game.link;
             } else if (game.code) {
@@ -336,23 +335,45 @@ if (gamesGrid) {
             titleDiv.textContent = game.title;
             a.appendChild(titleDiv);
 
-            if (game.code) {
+            // Кнопка скачивания (для всех)
+            if (game.link || game.code) {
                 const dlBtn = document.createElement('button');
                 dlBtn.className = 'download-btn';
                 dlBtn.innerHTML = '⬇️';
                 dlBtn.title = 'Скачать игру';
-                dlBtn.addEventListener('click', (e) => {
+
+                dlBtn.addEventListener('click', async (e) => {
                     e.preventDefault();
                     e.stopPropagation();
-                    const blob = new Blob([game.code], { type: 'text/html' });
-                    const url = URL.createObjectURL(blob);
-                    const link = document.createElement('a');
-                    link.href = url;
-                    link.download = `${game.title}.html`;
-                    document.body.appendChild(link);
-                    link.click();
-                    document.body.removeChild(link);
-                    URL.revokeObjectURL(url);
+
+                    if (game.code) {
+                        const blob = new Blob([game.code], { type: 'text/html' });
+                        const url = URL.createObjectURL(blob);
+                        const link = document.createElement('a');
+                        link.href = url;
+                        link.download = `${game.title}.html`;
+                        document.body.appendChild(link);
+                        link.click();
+                        document.body.removeChild(link);
+                        URL.revokeObjectURL(url);
+                    } else if (game.link) {
+                        try {
+                            const res = await fetch(game.link);
+                            if (!res.ok) throw new Error('Файл не найден');
+                            const text = await res.text();
+                            const blob = new Blob([text], { type: 'text/html' });
+                            const url = URL.createObjectURL(blob);
+                            const link = document.createElement('a');
+                            link.href = url;
+                            link.download = `${game.title}.html`;
+                            document.body.appendChild(link);
+                            link.click();
+                            document.body.removeChild(link);
+                            URL.revokeObjectURL(url);
+                        } catch (err) {
+                            alert('Не удалось скачать игру: ' + err.message);
+                        }
+                    }
                 });
                 a.appendChild(dlBtn);
             }
@@ -435,7 +456,7 @@ if (profileForm) {
 
         if (userPass) {
             if (currentUser === 'admin') {
-                alert('Пароль создателя лучше не менять (он должен оставаться 123).');
+                alert('Пароль создателя лучше не менять.');
             } else {
                 localStorage.setItem('profilePassword', userPass);
             }
