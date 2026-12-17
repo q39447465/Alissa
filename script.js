@@ -223,7 +223,7 @@ if (loginForm) {
         const pass = document.getElementById('password').value;
 
         if (user === 'Alissa' && pass === '89170122791_Alissa') {
-            localStorage.setItem('currentUser', 'admin');
+            localStorage.setItem('currentUser', 'Alissa');
             alert('Добро пожаловать, Создатель!');
         } else {
             localStorage.setItem('currentUser', 'user');
