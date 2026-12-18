@@ -29,4 +29,10 @@
     "image": "imgs/space.png",
     "link": "space.html"
   }
+  {
+    "title": "Хоррор переписка",
+    "desc": "Хоррор переписка",
+    "image": "imgs/horrorper.png",
+    "link": "horrorper.html"
+  }
 ]
