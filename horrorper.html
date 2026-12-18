@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ошибся номером</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background: #0a0a0a;
+    color: #ddd;
+    font-family: 'Segoe UI', Roboto, monospace;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 16px;
+  }
+  .phone {
+    width: 100%;
+    max-width: 480px;
+    height: 90vh;
+    max-height: 760px;
+    background: #111;
+    border-radius: 28px;
+    box-shadow: 0 0 40px rgba(255,0,0,0.12), inset 0 0 0 1px #222;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+  }
+  .header {
+    padding: 14px 18px;
+    background: #1a1a1a;
+    border-bottom: 1px solid #2a2a2a;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+  .avatar {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #3a0000, #800000);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    color: #ff5555;
+    border: 1px solid #550000;
+    flex-shrink: 0;
+  }
+  .header-info { flex: 1; }
+  .header-info .name { font-size: 15px; font-weight: 600; color: #eee; }
+  .header-info .status { font-size: 11px; color: #666; margin-top: 2px; }
+  .status.online { color: #4caf50; }
+  .messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    scroll-behavior: smooth;
+  }
+  .messages::-webkit-scrollbar { width: 4px; }
+  .messages::-webkit-scrollbar-thumb { background: #333; border-radius: 2px; }
+  .msg {
+    max-width: 82%;
+    padding: 9px 13px;
+    border-radius: 16px;
+    font-size: 14px;
+    line-height: 1.45;
+    animation: appear .25s ease;
+    word-wrap: break-word;
+  }
+  @keyframes appear {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .msg.them {
+    align-self: flex-start;
+    background: #222;
+    border-bottom-left-radius: 4px;
+    color: #ddd;
+  }
+  .msg.me {
+    align-self: flex-end;
+    background: #1f3a5f;
+    border-bottom-right-radius: 4px;
+    color: #e8f0ff;
+  }
+  .msg.system {
+    align-self: center;
+    background: transparent;
+    color: #666;
+    font-size: 11px;
+    font-style: italic;
+    text-align: center;
+    max-width: 90%;
+    padding: 4px 8px;
+  }
+  .msg.horror {
+    background: #2a0a0a;
+    border: 1px solid #5a1010;
+    color: #ff6b6b;
+  }
+  .choices {
+    padding: 12px;
+    background: #151515;
+    border-top: 1px solid #2a2a2a;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex-shrink: 0;
+    max-height: 45%;
+    overflow-y: auto;
+  }
+  .choices::-webkit-scrollbar { width: 4px; }
+  .choices::-webkit-scrollbar-thumb { background: #333; border-radius: 2px; }
+  .choice-btn {
+    background: #1e1e1e;
+    border: 1px solid #333;
+    color: #ccc;
+    padding: 11px 14px;
+    border-radius: 12px;
+    font-size: 13.5px;
+    text-align: left;
+    cursor: pointer;
+    transition: all .15s;
+    font-family: inherit;
+    line-height: 1.35;
+  }
+  .choice-btn:hover {
+    background: #2a2a2a;
+    border-color: #555;
+    color: #fff;
+  }
+  .choice-btn:active { transform: scale(.98); }
+  .choice-btn.danger { border-color: #5a1010; color: #ff8888; }
+  .choice-btn.danger:hover { background: #2a0a0a; border-color: #8a1515; }
+  .typing {
+    align-self: flex-start;
+    background: #222;
+    border-bottom-left-radius: 4px;
+    padding: 10px 14px;
+    display: flex;
+    gap: 4px;
+  }
+  .typing span {
+    width: 6px; height: 6px;
+    background: #666;
+    border-radius: 50%;
+    animation: blink 1.2s infinite;
+  }
+  .typing span:nth-child(2) { animation-delay: .2s; }
+  .typing span:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink {
+    0%, 60%, 100% { opacity: .3; }
+    30% { opacity: 1; }
+  }
+  .end-screen {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.92);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 30px;
+    text-align: center;
+    z-index: 10;
+    animation: fadeIn .6s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .end-screen h2 { font-size: 22px; margin-bottom: 12px; }
+  .end-screen p { font-size: 14px; color: #888; line-height: 1.6; margin-bottom: 24px; max-width: 320px; }
+  .end-screen .retry {
+    background: #1f3a5f;
+    border: none;
+    color: #e8f0ff;
+    padding: 12px 28px;
+    border-radius: 12px;
+    font-size: 14px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background .15s;
+  }
+  .end-screen .retry:hover { background: #2a4a7a; }
+  .good h2 { color: #6fcf97; }
+  .bad h2 { color: #ff5555; }
+</style>
+</head>
+<body>
+<div class="phone" id="phone">
+  <div class="header">
+    <div class="avatar">?</div>
+    <div class="header-info">
+      <div class="name" id="contactName">+7 9XX XXX-XX-XX</div>
+      <div class="status" id="contactStatus">неизвестный номер</div>
+    </div>
+  </div>
+  <div class="messages" id="messages"></div>
+  <div class="choices" id="choices"></div>
+</div>
+
+<script>
+const messagesEl = document.getElementById('messages');
+const choicesEl = document.getElementById('choices');
+const statusEl = document.getElementById('contactStatus');
+const nameEl = document.getElementById('contactName');
+const phoneEl = document.getElementById('phone');
+
+let busy = false;
+
+const STORY = [
+  // === АКТ 1: Ошибка номером ===
+  {
+    id: 'start',
+    messages: [
+      { from: 'them', text: 'Привет... это ты?' },
+      { from: 'them', text: 'Пожалуйста, скажи, что это ты' },
+    ],
+    choices: [
+      { text: 'Ты ошибся номером', next: 'wrong_number' },
+      { text: 'Кто это?', next: 'who_is' },
+      { text: 'Да, это я', next: 'yes_me' },
+    ]
+  },
+  {
+    id: 'wrong_number',
+    messages: [
+      { from: 'me', text: 'Ты ошибся номером' },
+      { from: 'them', text: '...' },
+      { from: 'them', text: 'Нет. Нет нет нет' },
+      { from: 'them', text: 'Я не мог ошибиться. Я набирал его 4 раза' },
+      { from: 'them', text: 'Пожалуйста. Не сбрасывай' },
+    ],
+    choices: [
+      { text: 'Что случилось?', next: 'what_happened' },
+      { text: 'Я не тот человек, извини', next: 'not_that_person' },
+    ]
+  },
+  {
+    id: 'who_is',
+    messages: [
+      { from: 'me', text: 'Кто это?' },
+      { from: 'them', text: 'Это... неважно' },
+      { from: 'them', text: 'Я думал это Саша' },
+      { from: 'them', text: 'Но Саша не отвечает уже 3 часа' },
+      { from: 'them', text: 'А теперь отвечаешь ты. С этого номера' },
+    ],
+    choices: [
+      { text: 'Я не Саша. Ты ошибся', next: 'wrong_number' },
+      { text: 'Что с Сашей?', next: 'what_happened' },
+    ]
+  },
+  {
+    id: 'yes_me',
+    messages: [
+      { from: 'me', text: 'Да, это я' },
+      { from: 'them', text: 'Слава богу' },
+      { from: 'them', text: 'Слава богу слава богу' },
+      { from: 'them', text: 'Слушай меня внимательно' },
+      { from: 'them', text: 'Он в квартире. Я слышу его шаги' },
+    ],
+    choices: [
+      { text: 'Кто "он"?', next: 'who_is_he' },
+      { text: 'Ты кто вообще?', next: 'who_are_you' },
+    ]
+  },
+  {
+    id: 'what_happened',
+    messages: [
+      { from: 'them', text: 'Я не могу долго объяснять' },
+      { from: 'them', text: 'Я в квартире. Не одна' },
+      { from: 'them', text: 'Точнее... я думала, что одна' },
+      { from: 'them', text: 'Кто-то есть в квартире. Я слышу шаги' },
+      { from: 'them', text: 'Дверь в подъезд была открыта. Я не открывала' },
+    ],
+    choices: [
+      { text: 'Вызови полицию', next: 'call_police' },
+      { text: 'Где ты находишься?', next: 'where_are_you' },
+      { text: 'Это может быть твой сосед', next: 'neighbor' },
+    ]
+  },
+  {
+    id: 'not_that_person',
+    messages: [
+      { from: 'me', text: 'Я не тот человек, извини' },
+      { from: 'them', text: 'Подожди!' },
+      { from: 'them', text: 'Пожалуйста подожди' },
+      { from: 'them', text: 'Мне некому больше написать' },
+      { from: 'them', text: 'Я в беде. Я серьёзно' },
+      { from: 'them', text: 'Он стоит за дверью. Я слышу дыхание' },
+    ],
+    choices: [
+      { text: 'Хорошо. Что случилось?', next: 'what_happened' },
+      { text: 'Это не мои проблемы', next: 'ignore_her' },
+    ]
+  },
+  {
+    id: 'who_is_he',
+    messages: [
+      { from: 'them', text: 'Я не знаю' },
+      { from: 'them', text: 'Я слышала, как открылась входная дверь' },
+      { from: 'them', text: 'Но я заперла её. Я точно заперла' },
+      { from: 'them', text: 'Шаги. Медленные. Он ходит по коридору' },
+      { from: 'them', text: 'Он остановился' },
+      { from: 'them', text: 'Он прямо за дверью моей комнаты' },
+    ],
+    choices: [
+      { text: 'Не паникуй. Запрись', next: 'lock_door' },
+      { text: 'Позвони 112', next: 'call_police' },
+    ]
+  },
+  {
+    id: 'who_are_you',
+    messages: [
+      { from: 'them', text: 'Меня зовут Лиза' },
+      { from: 'them', text: 'Я не знаю тебя. Но ты единственный, кто ответил' },
+      { from: 'them', text: 'Мой телефон почти сел. 8%' },
+      { from: 'them', text: 'Пожалуйста, помоги мне' },
+    ],
+    choices: [
+      { text: 'Хорошо. Что происходит?', next: 'what_happened' },
+      { text: 'Почему ты не позвонишь в полицию?', next: 'why_no_police' },
+    ]
+  },
+
+  // === АКТ 2: Погружение ===
+  {
+    id: 'call_police',
+    messages: [
+      { from: 'me', text: 'Вызови полицию' },
+      { from: 'them', text: 'Я звонила' },
+      { from: 'them', text: 'Они сказали, что приедут через 20 минут' },
+      { from: 'them', text: 'Но я не уверена, что у меня есть 20 минут' },
+      { from: 'them', text: 'Он начал стучать' },
+      { from: 'them', text: 'Три удара. Потом пауза. Потом ещё три' },
+      { from: 'them', text: 'Он не говорит. Просто стучит' },
+    ],
+    choices: [
+      { text: 'Не открывай. Спрячься', next: 'hide' },
+      { text: 'Спроси, кто это', next: 'ask_who' },
+    ]
+  },
+  {
+    id: 'where_are_you',
+    messages: [
+      { from: 'me', text: 'Где ты находишься?' },
+      { from: 'them', text: 'Москва. Район... неважно' },
+      { from: 'them', text: 'Я не хочу говорить адрес незнакомцу' },
+      { from: 'them', text: 'Хотя... какая разница' },
+      { from: 'them', text: 'Улица Тёмная, дом 13, квартира 42' },
+      { from: 'them', text: 'Если что-то случится — скажи им' },
+    ],
+    choices: [
+      { text: 'Хорошо. Что сейчас происходит?', next: 'what_now' },
+      { text: 'Почему ты не уйдёшь из квартиры?', next: 'why_not_leave' },
+    ]
+  },
+  {
+    id: 'neighbor',
+    messages: [
+      { from: 'me', text: 'Это может быть твой сосед' },
+      { from: 'them', text: 'Нет' },
+      { from: 'them', text: 'Сосед уехал вчера. Я видела, как он выносил чемодан' },
+      { from: 'them', text: 'И... он не стучит. Он просто стоит' },
+      { from: 'them', text: 'Я слышу, как он дышит через дверь' },
+      { from: 'them', text: 'Очень медленно. Как будто ему не нужно дышать' },
+    ],
+    choices: [
+      { text: 'Это не человек?', next: 'not_human' },
+      { text: 'Спрячься и молчи', next: 'hide' },
+    ]
+  },
+  {
+    id: 'ignore_her',
+    messages: [
+      { from: 'me', text: 'Это не мои проблемы' },
+      { from: 'them', text: '...' },
+      { from: 'them', text: 'Я поняла' },
+      { from: 'them', text: 'Прости, что потревожила' },
+      { from: 'system', text: '5 минут спустя' },
+      { from: 'them', text: 'Он вошёл' },
+      { from: 'them', text: 'Он вошёл в комнату' },
+      { from: 'them', text: 'Я не могу дышать' },
+      { from: 'them', text: 'Пожалуйста' },
+      { from: 'them', text: 'Пожалуйста помоги' },
+      { from: 'system', text: 'Сообщение не доставлено' },
+    ],
+    end: 'bad',
+    endTitle: 'Ты не помог',
+    endText: 'Иногда одно сообщение — это всё, что нужно. Ты выбрал не отвечать.'
+  },
+  {
+    id: 'lock_door',
+    messages: [
+      { from: 'me', text: 'Не паникуй. Запрись' },
+      { from: 'them', text: 'Дверь уже заперта' },
+      { from: 'them', text: 'Но замок... он щёлкает' },
+      { from: 'them', text: 'Кто-то пытается открыть её с той стороны' },
+      { from: 'them', text: 'Медленно. Как будто пробует ключи' },
+      { from: 'them', text: 'У него есть ключи' },
+      { from: 'them', text: 'Откуда у него ключи?!' },
+    ],
+    choices: [
+      { text: 'Забаррикадируй дверь', next: 'barricade' },
+      { text: 'Спрячься в шкафу', next: 'hide' },
+    ]
+  },
+  {
+    id: 'why_no_police',
+    messages: [
+      { from: 'me', text: 'Почему ты не позвонишь в полицию?' },
+      { from: 'them', text: 'Я звонила. Дважды' },
+      { from: 'them', text: 'Первый раз — сброс. Второй раз — гудки' },
+      { from: 'them', text: 'Как будто линия занята. Но я одна в квартире' },
+      { from: 'them', text: 'И... я слышу гудки. Они идут из коридора' },
+      { from: 'them', text: 'Кто-то держит трубку' },
+    ],
+    choices: [
+      { text: 'Это какой-то сбой', next: 'glitch' },
+      { text: 'Уходи из квартиры', next: 'why_not_leave' },
+    ]
+  },
+
+  // === АКТ 3: Эскалация ===
+  {
+    id: 'what_now',
+    messages: [
+      { from: 'them', text: 'Он стучит' },
+      { from: 'them', text: 'Всё громче' },
+      { from: 'them', text: 'Я заперлась в ванной' },
+      { from: 'them', text: 'Дверь в ванную — стеклянная. Он видит меня' },
+      { from: 'them', text: 'Он улыбается' },
+      { from: 'them', text: 'У него нет лица' },
+    ],
+    choices: [
+      { text: 'Не смотри на него', next: 'dont_look' },
+      { text: 'Разбей окно и беги', next: 'escape_window' },
+    ]
+  },
+  {
+    id: 'why_not_leave',
+    messages: [
+      { from: 'me', text: 'Почему ты не уйдёшь из квартиры?' },
+      { from: 'them', text: 'Дверь. Она...' },
+      { from: 'them', text: 'Я не могу её открыть' },
+      { from: 'them', text: 'Ручка не двигается. Как будто её держат с той стороны' },
+      { from: 'them', text: 'Но я слышу, как он ходит по квартире' },
+      { from: 'them', text: 'Он не может быть одновременно с двух сторон' },
+      { from: 'them', text: 'Или может?' },
+    ],
+    choices: [
+      { text: 'Попробуй окно', next: 'escape_window' },
+      { text: 'Спрячься', next: 'hide' },
+    ]
+  },
+  {
+    id: 'not_human',
+    messages: [
+      { from: 'me', text: 'Это не человек?' },
+      { from: 'them', text: 'Я не знаю' },
+      { from: 'them', text: 'Он не издаёт звуков. Только дыхание' },
+      { from: 'them', text: 'И шаги. Но они... неправильные' },
+      { from: 'them', text: 'Слишком много шагов. Как будто у него больше двух ног' },
+      { from: 'them', text: 'Господи' },
+      { from: 'them', text: 'Я слышу, как он подходит к двери' },
+    ],
+    choices: [
+      { text: 'Молчи. Не двигайся', next: 'hide' },
+      { text: 'Спроси, чего он хочет', next: 'ask_who' },
+    ]
+  },
+  {
+    id: 'glitch',
+    messages: [
+      { from: 'me', text: 'Это какой-то сбой' },
+      { from: 'them', text: 'Нет' },
+      { from: 'them', text: 'Это не сбой' },
+      { from: 'them', text: 'Я слышу свой голос из трубки' },
+      { from: 'them', text: 'Он говорит моим голосом' },
+      { from: 'them', text: 'Он говорит: "Открой дверь"' },
+      { from: 'them', text: 'Я не говорила этого' },
+      { from: 'them', text: 'Я не говорила' },
+    ],
+    choices: [
+      { text: 'Не слушай. Зажми уши', next: 'dont_look' },
+      { text: 'Беги', next: 'escape_window' },
+    ]
+  },
+
+  // === АКТ 4: Кульминация ===
+  {
+    id: 'hide',
+    messages: [
+      { from: 'me', text: 'Спрячься и молчи' },
+      { from: 'them', text: 'Я в шкафу' },
+      { from: 'them', text: 'Темно. Я слышу его' },
+      { from: 'them', text: 'Он в комнате' },
+      { from: 'them', text: 'Он... нюхает воздух' },
+      { from: 'them', text: 'Он знает, что я здесь' },
+      { from: 'them', text: 'Он подходит к шкафу' },
+      { from: 'them', text: 'Пожалуйста' },
+      { from: 'them', text: 'Если я не отвечу через минуту — вызывай помощь' },
+    ],
+    choices: [
+      { text: 'Я вызову полицию', next: 'final_call' },
+      { text: 'Оставайся на линии', next: 'stay_line' },
+    ]
+  },
+  {
+    id: 'ask_who',
+    messages: [
+      { from: 'me', text: 'Спроси, кто это' },
+      { from: 'them', text: 'Я спросила' },
+      { from: 'them', text: 'Он ответил' },
+      { from: 'them', text: 'Он сказал: "Это ты"' },
+      { from: 'them', text: 'Но голос... это мой голос' },
+      { from: 'them', text: 'Он говорит моим голосом' },
+      { from: 'them', text: 'И он смеётся' },
+      { from: 'them', text: 'Я не смеюсь' },
+    ],
+    choices: [
+      { text: 'Не открывай', next: 'barricade' },
+      { text: 'Беги через окно', next: 'escape_window' },
+    ]
+  },
+  {
+    id: 'barricade',
+    messages: [
+      { from: 'me', text: 'Забаррикадируй дверь' },
+      { from: 'them', text: 'Я придвинула шкаф' },
+      { from: 'them', text: 'Он стучит' },
+      { from: 'them', text: 'Сильнее' },
+      { from: 'them', text: 'Шкаф двигается' },
+      { from: 'them', text: 'Он... он сильный' },
+      { from: 'them', text: 'Очень сильный' },
+      { from: 'them', text: 'Я не удержу' },
+    ],
+    choices: [
+      { text: 'Держи. Полиция уже едет', next: 'final_call' },
+      { text: 'Прыгай в окно', next: 'escape_window' },
+    ]
+  },
+  {
+    id: 'dont_look',
+    messages: [
+      { from: 'me', text: 'Не смотри на него' },
+      { from: 'them', text: 'Я закрыла глаза' },
+      { from: 'them', text: 'Но я всё равно его вижу' },
+      { from: 'them', text: 'Он... он в моей голове' },
+      { from: 'them', text: 'Я вижу его даже с закрытыми глазами' },
+      { from: 'them', text: 'Он улыбается' },
+      { from: 'them', text: 'У него моё лицо' },
+    ],
+    choices: [
+      { text: 'Это галлюцинация. Дыши', next: 'breathe' },
+      { text: 'Беги', next: 'escape_window' },
+    ]
+  },
+  {
+    id: 'escape_window',
+    messages: [
+      { from: 'me', text: 'Разбей окно и беги' },
+      { from: 'them', text: 'Окно...' },
+      { from: 'them', text: 'Оно не открывается' },
+      { from: 'them', text: 'Я разбила стекло' },
+      { from: 'them', text: 'Но за окном...' },
+      { from: 'them', text: 'Там стена' },
+      { from: 'them', text: 'Кирпичная стена. Вплотную' },
+      { from: 'them', text: 'Я на 9 этаже. Там не может быть стены' },
+    ],
+    choices: [
+      { text: 'Это сон. Проснись', next: 'wake_up' },
+      { text: 'Вернись в комнату', next: 'barricade' },
+    ]
+  },
+  {
+    id: 'breathe',
+    messages: [
+      { from: 'me', text: 'Это галлюцинация. Дыши' },
+      { from: 'them', text: 'Я дышу' },
+      { from: 'them', text: 'Вдох. Выдох' },
+      { from: 'them', text: 'Он исчез' },
+      { from: 'them', text: 'Стена... она снова обычная' },
+      { from: 'them', text: 'Но дверь открыта' },
+      { from: 'them', text: 'Кто-то открыл дверь' },
+    ],
+    choices: [
+      { text: 'Выходи из квартиры', next: 'final_call' },
+      { text: 'Закрой дверь', next: 'barricade' },
+    ]
+  },
+  {
+    id: 'wake_up',
+    messages: [
+      { from: 'me', text: 'Это сон. Проснись' },
+      { from: 'them', text: 'Это не сон' },
+      { from: 'them', text: 'Я ущипнула себя' },
+      { from: 'them', text: 'Больно' },
+      { from: 'them', text: 'Слишком больно' },
+      { from: 'them', text: 'Кровь' },
+      { from: 'them', text: 'На моей руке кровь' },
+      { from: 'them', text: 'Но это не моя кровь' },
+    ],
+    choices: [
+      { text: 'Беги', next: 'final_call' },
+      { text: 'Молись', next: 'stay_line' },
+    ]
+  },
+
+  // === ФИНАЛ ===
+  {
+    id: 'final_call',
+    messages: [
+      { from: 'me', text: 'Я вызываю полицию. Держись' },
+      { from: 'them', text: 'Спасибо' },
+      { from: 'them', text: 'Спасибо тебе' },
+      { from: 'system', text: 'Ты набираешь 112...' },
+      { from: 'system', text: 'Гудки...' },
+      { from: 'system', text: 'Гудки...' },
+      { from: 'system', text: 'Ответ:' },
+      { from: 'them', text: 'Алло? Это ты?' },
+      { from: 'system', text: 'Голос в трубке — её голос' },
+      { from: 'them', text: 'Пожалуйста. Скажи, что это ты' },
+    ],
+    choices: [
+      { text: 'Лиза, это ты?', next: 'loop_ending' },
+      { text: 'Кто это?', next: 'loop_ending' },
+      { text: 'Я ошибся номером', next: 'loop_ending' },
+    ]
+  },
+  {
+    id: 'stay_line',
+    messages: [
+      { from: 'me', text: 'Оставайся на линии. Я здесь' },
+      { from: 'them', text: 'Хорошо' },
+      { from: 'them', text: 'Я слышу его дыхание' },
+      { from: 'them', text: 'Он прямо за дверцей шкафа' },
+      { from: 'them', text: 'Он открывает...' },
+      { from: 'them', text: '...' },
+      { from: 'system', text: 'Сообщение не доставлено' },
+      { from: 'system', text: 'Попытка восстановить соединение...' },
+      { from: 'system', text: 'Соединение восстановлено' },
+      { from: 'them', text: 'Привет... это ты?' },
+      { from: 'them', text: 'Пожалуйста, скажи, что это ты' },
+    ],
+    end: 'loop',
+    endTitle: 'Круг замкнулся',
+    endText: 'Ты слышишь те же слова. Снова. И снова. Она не может выйти. И ты тоже.'
+  },
+  {
+    id: 'loop_ending',
+    messages: [
+      { from: 'them', text: '...' },
+      { from: 'them', text: 'Нет. Нет нет нет' },
+      { from: 'them', text: 'Я не могла ошибиться. Я набирала его 4 раза' },
+      { from: 'them', text: 'Пожалуйста. Не сбрасывай' },
+    ],
+    end: 'loop',
+    endTitle: 'Круг замкнулся',
+    endText: 'Ты снова в начале. Она снова в беде. И никто не помнит, что было раньше.'
+  }
+];
+
+function addMessage(msg, animate = true) {
+  const div = document.createElement('div');
+  div.className = 'msg ' + (msg.from === 'me' ? 'me' : msg.from === 'system' ? 'system' : 'them');
+  if (msg.from === 'them' && msg.text && (
+    msg.text.includes('не лицо') ||
+    msg.text.includes('кровь') ||
+    msg.text.includes('не дышит') ||
+    msg.text.includes('стена') ||
+    msg.text.includes('моё лицо') ||
+    msg.text.includes('мой голос') ||
+    msg.text.includes('нет лица')
+  )) {
+    div.classList.add('horror');
+  }
+  div.textContent = msg.text;
+  if (!animate) div.style.animation = 'none';
+  messagesEl.appendChild(div);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+
+function showTyping() {
+  const div = document.createElement('div');
+  div.className = 'typing';
+  div.innerHTML = '<span></span><span></span><span></span>';
+  div.id = 'typingIndicator';
+  messagesEl.appendChild(div);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+
+function removeTyping() {
+  const t = document.getElementById('typingIndicator');
+  if (t) t.remove();
+}
+
+function setStatus(text, online) {
+  statusEl.textContent = text;
+  statusEl.className = 'status' + (online ? ' online' : '');
+}
+
+function sleep(ms) {
+  return new Promise(r => setTimeout(r, ms));
+}
+
+async function playNode(nodeId) {
+  if (busy) return;
+  busy = true;
+  choicesEl.innerHTML = '';
+  const node = STORY.find(n => n.id === nodeId);
+  if (!node) { busy = false; return; }
+
+  for (const msg of node.messages) {
+    if (msg.from === 'them') {
+      setStatus('печатает...', true);
+      showTyping();
+      await sleep(msg.text.length > 40 ? 1200 : 700);
+      removeTyping();
+      addMessage(msg);
+      setStatus('в сети', true);
+      await sleep(300);
+    } else if (msg.from === 'system') {
+      addMessage(msg);
+      await sleep(600);
+    } else {
+      // сообщение игрока уже добавлено при клике — пропускаем, чтобы не дублировать
+      continue;
+    }
+  }
+
+  if (node.end) {
+    busy = false;
+    setTimeout(() => showEnding(node.end, node.endTitle, node.endText), 800);
+    return;
+  }
+
+  if (node.choices) {
+    for (const ch of node.choices) {
+      const btn = document.createElement('button');
+      btn.className = 'choice-btn' + (ch.danger ? ' danger' : '');
+      btn.textContent = ch.text;
+      btn.onclick = () => {
+        choicesEl.innerHTML = '';
+        addMessage({ from: 'me', text: ch.text });
+        playNode(ch.next);
+      };
+      choicesEl.appendChild(btn);
+    }
+    busy = false;
+  }
+}
+
+function showEnding(type, title, text) {
+  const end = document.createElement('div');
+  end.className = 'end-screen ' + (type === 'good' ? 'good' : 'bad');
+  const h2 = document.createElement('h2');
+  h2.textContent = title;
+  const p = document.createElement('p');
+  p.textContent = text;
+  const btn = document.createElement('button');
+  btn.className = 'retry';
+  btn.textContent = 'Попробовать снова';
+  btn.addEventListener('click', restartGame);
+  end.appendChild(h2);
+  end.appendChild(p);
+  end.appendChild(btn);
+  phoneEl.appendChild(end);
+}
+
+function restartGame() {
+  // убираем экран концовки
+  const endScreen = phoneEl.querySelector('.end-screen');
+  if (endScreen) endScreen.remove();
+  // очищаем чат и выборы
+  messagesEl.innerHTML = '';
+  choicesEl.innerHTML = '';
+  busy = false;
+  setStatus('неизвестный номер', false);
+  // заново запускаем старт
+  setTimeout(() => {
+    setStatus('в сети', true);
+    playNode('start');
+  }, 600);
+}
+
+// Старт
+setStatus('неизвестный номер', false);
+setTimeout(() => {
+  setStatus('в сети', true);
+  playNode('start');
+}, 1000);
+</script>
+</body>
+</html>
