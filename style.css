@@ -42,6 +42,8 @@ body {
     transition: all 0.2s ease-in-out;
     font-family: inherit;
     letter-spacing: 0.5px;
+    gap: 8px;
+    flex-wrap: wrap;
 }
 
 /* ================= ПРОФИЛЬ ================= */
