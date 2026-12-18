@@ -1,0 +1,1436 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Конструктор игр — расширенные настройки</title>
+<style>
+  :root{
+    --bg:#0f1220; --panel:#171a2b; --panel2:#1f2338; --line:#2c3150;
+    --text:#e8eaf6; --muted:#9aa0c3; --accent:#6c5ce7; --accent2:#00d2a0;
+    --danger:#ff5c7a; --warn:#ffc857;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+    background:radial-gradient(1200px 600px at 20% -10%, #23284a 0%, var(--bg) 60%);
+    color:var(--text); min-height:100vh;
+  }
+  header{
+    padding:18px 24px; display:flex; align-items:center; gap:14px;
+    border-bottom:1px solid var(--line);
+    background:rgba(15,18,32,.7); backdrop-filter:blur(8px);
+    position:sticky; top:0; z-index:10;
+  }
+  header h1{font-size:20px; margin:0; letter-spacing:.5px}
+  header .logo{
+    width:38px;height:38px;border-radius:10px;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    display:grid;place-items:center;font-size:20px;
+  }
+  .layout{
+    display:grid; grid-template-columns:380px 1fr; gap:18px;
+    padding:18px; max-width:1600px; margin:0 auto;
+  }
+  @media(max-width:950px){ .layout{grid-template-columns:1fr} }
+  .panel{
+    background:var(--panel); border:1px solid var(--line);
+    border-radius:16px; padding:16px;
+  }
+  .panel h2{
+    font-size:13px; text-transform:uppercase; letter-spacing:1.2px;
+    color:var(--muted); margin:0 0 12px;
+  }
+  .templates{display:grid; gap:10px; margin-bottom:18px}
+  .tpl{
+    display:flex; gap:12px; align-items:center; cursor:pointer;
+    padding:12px; border-radius:12px; border:1px solid var(--line);
+    background:var(--panel2); transition:.18s;
+  }
+  .tpl:hover{border-color:var(--accent); transform:translateY(-1px)}
+  .tpl.active{border-color:var(--accent); background:#252a45; box-shadow:0 0 0 2px rgba(108,92,231,.25)}
+  .tpl .icon{
+    width:44px;height:44px;border-radius:10px;display:grid;place-items:center;
+    font-size:22px; background:#2b3154; flex-shrink:0;
+  }
+  .tpl .name{font-weight:600; font-size:14px}
+  .tpl .desc{font-size:12px; color:var(--muted); margin-top:2px}
+  .fields-scroll{
+    max-height:420px; overflow-y:auto; padding-right:6px; margin-bottom:6px;
+  }
+  .fields-scroll::-webkit-scrollbar{width:6px}
+  .fields-scroll::-webkit-scrollbar-thumb{background:#343a5e; border-radius:3px}
+  label{display:block; font-size:12px; color:var(--muted); margin:12px 0 5px}
+  input[type=text], input[type=number], select, textarea{
+    width:100%; padding:10px 12px; border-radius:10px;
+    border:1px solid var(--line); background:#12152a; color:var(--text);
+    font-size:14px; outline:none; font-family:inherit;
+  }
+  input:focus, select:focus, textarea:focus{border-color:var(--accent)}
+  input[type=range]{width:100%; accent-color:var(--accent)}
+  input[type=color]{width:100%; border-radius:10px; border:1px solid var(--line);
+    background:#12152a; height:42px; padding:2px; cursor:pointer}
+  input[type=checkbox]{accent-color:var(--accent); width:18px; height:18px}
+  .value{float:right; color:var(--accent2); font-weight:600}
+  .btn{
+    padding:12px 16px; border-radius:12px; border:none; cursor:pointer;
+    font-size:14px; font-weight:600; font-family:inherit; transition:.18s;
+  }
+  .btn-primary{background:linear-gradient(135deg,var(--accent),#8b7bff); color:#fff}
+  .btn-primary:hover{filter:brightness(1.12)}
+  .btn-ghost{background:transparent; border:1px solid var(--line); color:var(--text)}
+  .btn-ghost:hover{border-color:var(--accent)}
+  .actions{display:grid; gap:10px; margin-top:18px}
+  .preview-wrap{display:flex; flex-direction:column; gap:12px}
+  .preview-bar{display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px}
+  .badge{
+    font-size:12px; padding:5px 10px; border-radius:20px;
+    background:#252a45; color:var(--muted); border:1px solid var(--line);
+  }
+  iframe{
+    width:100%; border:1px solid var(--line); border-radius:14px;
+    background:#000; aspect-ratio:16/10; min-height:420px;
+  }
+  .code-box{
+    margin-top:14px; background:#0b0e1c; border:1px solid var(--line);
+    border-radius:12px; padding:12px; max-height:240px; overflow:auto;
+    font-family:'Consolas',monospace; font-size:12px; color:#9fe6c8;
+    white-space:pre; display:none;
+  }
+  .hint{font-size:12px; color:var(--muted); line-height:1.5; margin-top:10px}
+  .err{
+    background:rgba(255,92,122,.12); border:1px solid var(--danger);
+    color:#ffb3c1; padding:12px; border-radius:10px; font-size:13px;
+    margin-bottom:12px; display:none; white-space:pre-wrap;
+  }
+  .toast{
+    position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(100px);
+    background:var(--accent2); color:#04231c; padding:12px 22px; border-radius:12px;
+    font-weight:700; transition:.3s; z-index:100; opacity:0;
+  }
+  .toast.show{transform:translateX(-50%) translateY(0); opacity:1}
+  .round-box{
+    margin-top:18px; padding:14px; border-radius:14px;
+    background:linear-gradient(180deg, #1b1f36, #151a2e);
+    border:1px solid #3a3f6b;
+  }
+  .round-box h2{
+    color:var(--warn); margin-bottom:10px;
+    display:flex; align-items:center; gap:8px;
+  }
+  .round-box h2::before{content:'🏁'; font-size:15px}
+  .round-info{
+    font-size:11px; color:var(--muted); margin-top:10px; line-height:1.5;
+    border-top:1px dashed var(--line); padding-top:10px;
+  }
+  .chk-row{display:flex; align-items:center; gap:10px; margin-top:10px; cursor:pointer}
+  .chk-row span{font-size:13px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🎮</div>
+  <h1>Конструктор игр</h1>
+  <span class="badge" style="margin-left:auto">6 шаблонов · раунды · без сервера</span>
+</header>
+
+<div class="layout">
+  <div class="panel">
+    <h2>1. Выбери шаблон</h2>
+    <div class="templates" id="templates"></div>
+
+    <h2>2. Настрой игру</h2>
+    <div class="fields-scroll" id="settings"></div>
+
+    <div class="round-box">
+      <h2>Построение раунда</h2>
+      <div id="roundSettings"></div>
+      <div class="round-info" id="roundInfo"></div>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-primary" id="btnDownload">⬇ Скачать HTML-код игры</button>
+      <button class="btn btn-ghost" id="btnShowCode">👁 Показать код</button>
+      <button class="btn btn-ghost" id="btnRandom">🎲 Случайные настройки</button>
+    </div>
+    <div class="hint">
+      Готовый файл — самостоятельная HTML-игра. Открой в браузере или загрузи на хостинг.
+    </div>
+  </div>
+
+  <div class="panel preview-wrap">
+    <div class="preview-bar">
+      <h2 style="margin:0">Предпросмотр</h2>
+      <span class="badge" id="status">Готово</span>
+    </div>
+    <div class="err" id="errBox"></div>
+    <iframe id="preview" title="Предпросмотр игры"></iframe>
+    <div class="code-box" id="codeBox"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast">Сохранено!</div>
+
+<script>
+/* ============================================================
+   УТИЛИТЫ
+   ============================================================ */
+const CLOSE_SCRIPT = '<' + '/script>';
+function esc(s){
+  return String(s).replace(/[&<>"']/g, m => (
+    {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]
+  ));
+}
+function htmlShell(title, style, body){
+  return `<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)}</title>
+<style>${style}</style>
+</head>
+<body>${body}${CLOSE_SCRIPT}`;
+}
+
+/* ============================================================
+   УНИВЕРСАЛЬНЫЙ ДВИЖОК РАУНДА
+   Вставляется в каждую игру.
+   round = { mode, duration, target, winText, loseText, autoNext }
+   ============================================================ */
+function buildRoundRuntime(round){
+  return `
+const ROUND = ${JSON.stringify(round)};
+const Round = {
+  active:false, roundNum:1, score:0, timeLeft:ROUND.duration, progress:0,
+  onWin:null, onLose:null, onTick:null,
+  start(){
+    this.active=true; this.timeLeft=ROUND.duration; this.progress=0; this.score=0;
+  },
+  stop(){ this.active=false; },
+  update(dtFrames){
+    if(!this.active) return;
+    const dtSec = dtFrames/60;
+    if(ROUND.mode==='time' || ROUND.mode==='survive'){
+      this.timeLeft -= dtSec;
+      if(this.timeLeft<=0){
+        this.timeLeft=0; this.active=false;
+        this.onWin && this.onWin();
+      }
+    } else if(ROUND.mode==='target'){
+      if(this.progress>=ROUND.target){
+        this.active=false;
+        this.onWin && this.onWin();
+      }
+    }
+    if(this.onTick) this.onTick();
+  },
+  addPoint(n){ this.score += (n||1); this.progress += (n||1); },
+  lose(){ if(!this.active) return; this.active=false; this.onLose && this.onLose(); }
+};
+window.Round = Round;
+`;
+}
+
+/* ============================================================
+   ОПИСАНИЕ ПОЛЕЙ НАСТРОЕК (общие куски)
+   ============================================================ */
+const COMMON_ROUND_FIELDS = [
+  {key:'roundMode', label:'Режим раунда', type:'select', value:'target',
+    options:[
+      {v:'target', t:'Собрать N очков'},
+      {v:'time',   t:'Продержаться T секунд'},
+      {v:'survive',t:'Выжить T секунд'}
+    ]},
+  {key:'roundTarget', label:'Цель (очков)', type:'range', value:10, min:1, max:50, step:1},
+  {key:'roundDuration', label:'Длительность (сек)', type:'range', value:30, min:5, max:180, step:5},
+  {key:'winText', label:'Текст победы', type:'text', value:'Отлично! Раунд пройден'},
+  {key:'loseText', label:'Текст поражения', type:'text', value:'Попробуй ещё раз'},
+  {key:'autoNext', label:'Авто-следующий раунд', type:'checkbox', value:false}
+];
+
+/* ============================================================
+   ШАБЛОНЫ
+   ============================================================ */
+const TEMPLATES = [
+
+  /* ---------- 1. СОБЕРИ МОНЕТЫ ---------- */
+  {
+    id:'collect', icon:'🪙', name:'Собери монеты',
+    desc:'Управляй героем, собирай монеты, избегай врагов',
+    fields:[
+      {key:'title', label:'Название игры', type:'text', value:'Собери монеты'},
+      {key:'hero',  label:'Символ героя',  type:'text', value:'😀'},
+      {key:'coin',  label:'Символ монеты', type:'text', value:'🪙'},
+      {key:'enemy', label:'Символ врага',  type:'text', value:'👾'},
+      {key:'speed', label:'Скорость героя', type:'range', value:5, min:1, max:12, step:1},
+      {key:'enemySpeed', label:'Скорость врагов', type:'range', value:2, min:0, max:8, step:1},
+      {key:'enemyCount', label:'Кол-во врагов', type:'range', value:3, min:0, max:12, step:1},
+      {key:'coinCount',  label:'Кол-во монет',  type:'range', value:6, min:1, max:20, step:1},
+      {key:'heroSize',   label:'Размер героя',  type:'range', value:32, min:20, max:64, step:2},
+      {key:'bg', label:'Цвет фона', type:'color', value:'#0b1026'}
+    ],
+    build(c, round){
+      const style = `
+html,body{margin:0;height:100%;overflow:hidden;background:${c.bg};
+  font-family:system-ui,sans-serif;color:#fff;user-select:none;touch-action:none}
+#hud{position:fixed;top:12px;left:12px;font-size:18px;font-weight:700;
+  background:rgba(0,0,0,.35);padding:8px 14px;border-radius:12px;z-index:5;
+  display:flex;gap:16px;align-items:center}
+#roundbar{position:fixed;top:12px;left:50%;transform:translateX(-50%);
+  font-size:14px;font-weight:700;background:rgba(0,0,0,.35);
+  padding:8px 14px;border-radius:12px;z-index:5;display:flex;gap:10px;align-items:center}
+#roundbar .bar{width:120px;height:8px;background:rgba(255,255,255,.15);
+  border-radius:4px;overflow:hidden}
+#roundbar .fill{height:100%;background:linear-gradient(90deg,#00d2a0,#6c5ce7);
+  width:0%;transition:width .1s linear}
+#msg{position:fixed;inset:0;display:none;align-items:center;justify-content:center;
+  flex-direction:column;gap:16px;background:rgba(0,0,0,.7);z-index:10;text-align:center;padding:20px}
+#msg h1{margin:0;font-size:34px}
+#msg p{margin:0;font-size:18px;color:#9aa0c3}
+button{padding:14px 28px;font-size:16px;border:none;border-radius:12px;
+  background:#6c5ce7;color:#fff;font-weight:700;cursor:pointer}
+.ent{position:absolute;font-size:32px;line-height:1;transform:translate(-50%,-50%);
+  will-change:transform}
+`;
+      const body = `
+<div id="hud">🪙 <span id="score">0</span></div>
+<div id="roundbar">
+  <span id="roundLabel">Раунд 1</span>
+  <span id="roundTarget"></span>
+  <div class="bar"><div class="fill" id="roundFill"></div></div>
+</div>
+<div id="msg">
+  <h1 id="msgTitle">Игра окончена</h1>
+  <p id="msgText"></p>
+  <button onclick="nextRound()">Следующий раунд</button>
+</div>
+<div id="hero" class="ent">${c.hero}</div>
+`;
+      const script = buildRoundRuntime(round) + `
+const W=()=>innerWidth,H=()=>innerHeight;
+const hero=document.getElementById('hero');
+hero.style.fontSize='${Number(c.heroSize)}px';
+const scoreEl=document.getElementById('score');
+const roundLabel=document.getElementById('roundLabel');
+const roundTarget=document.getElementById('roundTarget');
+const roundFill=document.getElementById('roundFill');
+const msg=document.getElementById('msg');
+const msgTitle=document.getElementById('msgTitle');
+const msgText=document.getElementById('msgText');
+
+let px=W()/2,py=H()/2,score=0;
+const keys={};
+const coins=[],enemies=[];
+const SPEED=${Number(c.speed)}, ESPEED=${Number(c.enemySpeed)};
+const COIN='${c.coin}', ENEMY='${c.enemy}';
+const ENEMY_COUNT=${Number(c.enemyCount)};
+const COIN_COUNT=${Number(c.coinCount)};
+
+function makeEnt(sym){
+  const el=document.createElement('div');
+  el.className='ent'; el.textContent=sym; document.body.appendChild(el);
+  return el;
+}
+function spawnCoin(){
+  const el=makeEnt(COIN);
+  const o={el,x:40+Math.random()*Math.max(1,W()-80),y:40+Math.random()*Math.max(1,H()-80)};
+  coins.push(o); return o;
+}
+function spawnEnemy(){
+  const el=makeEnt(ENEMY);
+  const side=Math.floor(Math.random()*4);
+  let x,y;
+  if(side===0){x=Math.random()*W();y=-30}
+  else if(side===1){x=W()+30;y=Math.random()*H()}
+  else if(side===2){x=Math.random()*W();y=H()+30}
+  else {x=-30;y=Math.random()*H()}
+  const o={el,x,y};
+  enemies.push(o); return o;
+}
+function clearField(){
+  coins.forEach(o=>o.el.remove()); coins.length=0;
+  enemies.forEach(o=>o.el.remove()); enemies.length=0;
+}
+function setupRound(){
+  px=W()/2;py=H()/2;score=0;
+  scoreEl.textContent='0';
+  msg.style.display='none';
+  clearField();
+  for(let i=0;i<COIN_COUNT;i++) spawnCoin();
+  for(let i=0;i<ENEMY_COUNT;i++) spawnEnemy();
+  Round.start();
+  updateRoundUI();
+}
+function nextRound(){ Round.roundNum++; setupRound(); }
+function updateRoundUI(){
+  roundLabel.textContent='Раунд '+Round.roundNum;
+  if(ROUND.mode==='target'){
+    roundTarget.textContent='Цель: '+Math.floor(Round.progress)+'/'+ROUND.target;
+    roundFill.style.width=Math.min(100, Round.progress/ROUND.target*100)+'%';
+  } else {
+    roundTarget.textContent='⏱ '+Math.ceil(Round.timeLeft)+'с';
+    roundFill.style.width=Math.min(100,(1-Round.timeLeft/ROUND.duration)*100)+'%';
+  }
+}
+function winRound(){
+  msg.style.display='flex';
+  msgTitle.textContent='🏆 Раунд пройден!';
+  msgText.textContent=ROUND.winText||'Отлично!';
+  Round.stop();
+  if(ROUND.autoNext) setTimeout(nextRound, 1500);
+}
+function loseRound(){
+  msg.style.display='flex';
+  msgTitle.textContent='💀 Поражение';
+  msgText.textContent=ROUND.loseText||'Попробуй ещё раз';
+  Round.stop();
+}
+Round.onWin=winRound; Round.onLose=loseRound; Round.onTick=updateRoundUI;
+
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true; if(e.key===' ')e.preventDefault();});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+
+let pointer={x:W()/2,y:H()/2,active:false};
+addEventListener('pointerdown',e=>{pointer.active=true;pointer.x=e.clientX;pointer.y=e.clientY;});
+addEventListener('pointermove',e=>{if(pointer.active){pointer.x=e.clientX;pointer.y=e.clientY;}});
+addEventListener('pointerup',()=>pointer.active=false);
+
+let last=performance.now();
+function loop(t){
+  const dt=Math.min(50,t-last)/16.67; last=t;
+  if(!Round.active){requestAnimationFrame(loop);return;}
+
+  const sp=SPEED*dt*1.1;
+  if(pointer.active){
+    const dx=pointer.x-px, dy=pointer.y-py;
+    const d=Math.hypot(dx,dy);
+    if(d>4){px+=dx/d*sp;py+=dy/d*sp;}
+  }
+  if(keys['a']||keys['arrowleft'])px-=sp;
+  if(keys['d']||keys['arrowright'])px+=sp;
+  if(keys['w']||keys['arrowup'])py-=sp;
+  if(keys['s']||keys['arrowdown'])py+=sp;
+  px=Math.max(20,Math.min(W()-20,px));
+  py=Math.max(20,Math.min(H()-20,py));
+  hero.style.transform='translate(-50%,-50%) translate('+px+'px,'+py+'px)';
+
+  for(let i=coins.length-1;i>=0;i--){
+    const o=coins[i];
+    o.el.style.transform='translate(-50%,-50%) translate('+o.x+'px,'+o.y+'px)';
+    if(Math.hypot(o.x-px,o.y-py)<30){
+      o.el.remove(); coins.splice(i,1); score++; scoreEl.textContent=score;
+      Round.addPoint(1);
+      spawnCoin();
+    }
+  }
+  for(let i=enemies.length-1;i>=0;i--){
+    const o=enemies[i];
+    const dx=px-o.x, dy=py-o.y, d=Math.hypot(dx,dy)||1;
+    o.x+=dx/d*ESPEED*dt*1.6;
+    o.y+=dy/d*ESPEED*dt*1.6;
+    o.el.style.transform='translate(-50%,-50%) translate('+o.x+'px,'+o.y+'px)';
+    if(d<28){ loseRound(); }
+  }
+  Round.update(dt);
+  requestAnimationFrame(loop);
+}
+addEventListener('resize',()=>{px=Math.min(px,W()-20);py=Math.min(py,H()-20);});
+setupRound(); requestAnimationFrame(loop);
+`;
+      return htmlShell(c.title, style, body + '<script>' + script + CLOSE_SCRIPT + '</body></html>');
+    }
+  },
+
+  /* ---------- 2. ЗМЕЙКА ---------- */
+  {
+    id:'snake', icon:'🐍', name:'Змейка',
+    desc:'Классическая змейка с ростом и ускорением',
+    fields:[
+      {key:'title', label:'Название игры', type:'text', value:'Змейка'},
+      {key:'cell',  label:'Размер клетки', type:'range', value:24, min:14, max:40, step:2},
+      {key:'speed', label:'Скорость', type:'range', value:8, min:3, max:20, step:1},
+      {key:'bg',    label:'Цвет фона', type:'color', value:'#0e1220'},
+      {key:'snakeColor', label:'Цвет змейки', type:'color', value:'#00d2a0'},
+      {key:'foodColor',  label:'Цвет еды', type:'color', value:'#ff5c7a'},
+      {key:'grid',       label:'Показывать сетку', type:'checkbox', value:true}
+    ],
+    build(c, round){
+      const style = `
+html,body{margin:0;height:100%;background:${c.bg};font-family:system-ui,sans-serif;
+  color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  user-select:none;touch-action:none;overflow:hidden}
+#hud{position:fixed;top:12px;left:12px;font-size:18px;font-weight:700;
+  background:rgba(0,0,0,.35);padding:8px 14px;border-radius:12px;z-index:5;display:flex;gap:16px}
+#roundbar{position:fixed;top:12px;right:12px;font-size:14px;font-weight:700;
+  background:rgba(0,0,0,.35);padding:8px 14px;border-radius:12px;z-index:5;
+  display:flex;gap:10px;align-items:center}
+#roundbar .bar{width:110px;height:8px;background:rgba(255,255,255,.15);
+  border-radius:4px;overflow:hidden}
+#roundbar .fill{height:100%;background:linear-gradient(90deg,#00d2a0,#6c5ce7);
+  width:0%;transition:width .1s linear}
+canvas{border-radius:14px;box-shadow:0 0 60px rgba(0,0,0,.5);max-width:96vw;max-height:78vh}
+#msg{position:fixed;inset:0;display:none;align-items:center;justify-content:center;
+  flex-direction:column;gap:16px;background:rgba(0,0,0,.7);z-index:10;text-align:center}
+#msg p{margin:0;color:#9aa0c3;font-size:18px}
+button{padding:14px 28px;font-size:16px;border:none;border-radius:12px;
+  background:#6c5ce7;color:#fff;font-weight:700;cursor:pointer}
+`;
+      const body = `
+<div id="hud">🍎 <span id="score">0</span></div>
+<div id="roundbar">
+  <span id="roundLabel">Раунд 1</span>
+  <span id="roundTarget"></span>
+  <div class="bar"><div class="fill" id="roundFill"></div></div>
+</div>
+<canvas id="cv"></canvas>
+<div id="msg">
+  <h1 id="msgTitle">Игра окончена</h1>
+  <p id="msgText"></p>
+  <button onclick="nextRound()">Следующий раунд</button>
+</div>
+`;
+      const script = buildRoundRuntime(round) + `
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const CELL=${Number(c.cell)};
+const SPEED=${Number(c.speed)};
+const SHOW_GRID=${c.grid ? 'true' : 'false'};
+let cols,rows,snake,dir,nextDir,food,score,alive,timer;
+const scoreEl=document.getElementById('score');
+const roundLabel=document.getElementById('roundLabel');
+const roundTarget=document.getElementById('roundTarget');
+const roundFill=document.getElementById('roundFill');
+const msg=document.getElementById('msg');
+const msgTitle=document.getElementById('msgTitle');
+const msgText=document.getElementById('msgText');
+
+function resize(){
+  const maxW=Math.min(innerWidth*0.94,900), maxH=innerHeight*0.78;
+  cols=Math.floor(maxW/CELL); rows=Math.floor(maxH/CELL);
+  cv.width=cols*CELL; cv.height=rows*CELL;
+}
+function setupRound(){
+  resize();
+  snake=[{x:Math.floor(cols/2),y:Math.floor(rows/2)}];
+  dir={x:1,y:0}; nextDir={x:1,y:0};
+  score=0; alive=true; scoreEl.textContent='0';
+  msg.style.display='none';
+  placeFood();
+  clearInterval(timer);
+  const interval=Math.max(50,1000/SPEED);
+  timer=setInterval(tick,interval);
+  Round.start();
+  updateRoundUI();
+}
+function nextRound(){ Round.roundNum++; setupRound(); }
+function winRound(){ msg.style.display='flex'; msgTitle.textContent='🏆 Раунд пройден!';
+  msgText.textContent=ROUND.winText||'Отлично!'; Round.stop(); clearInterval(timer);
+  if(ROUND.autoNext) setTimeout(nextRound,1500); }
+function loseRound(){ msg.style.display='flex'; msgTitle.textContent='💀 Поражение';
+  msgText.textContent=ROUND.loseText||'Попробуй ещё раз'; Round.stop(); clearInterval(timer); }
+function updateRoundUI(){
+  roundLabel.textContent='Раунд '+Round.roundNum;
+  if(ROUND.mode==='target'){
+    roundTarget.textContent='Цель: '+Math.floor(Round.progress)+'/'+ROUND.target;
+    roundFill.style.width=Math.min(100, Round.progress/ROUND.target*100)+'%';
+  } else {
+    roundTarget.textContent='⏱ '+Math.ceil(Round.timeLeft)+'с';
+    roundFill.style.width=Math.min(100,(1-Round.timeLeft/ROUND.duration)*100)+'%';
+  }
+}
+Round.onWin=winRound; Round.onLose=loseRound; Round.onTick=updateRoundUI;
+
+function placeFood(){
+  let guard=0;
+  do{ food={x:Math.floor(Math.random()*cols),y:Math.floor(Math.random()*rows)}; guard++; }
+  while(snake.some(s=>s.x===food.x&&s.y===food.y) && guard<1000);
+}
+function tick(){
+  if(!alive||!Round.active)return;
+  dir=nextDir;
+  const head={x:snake[0].x+dir.x,y:snake[0].y+dir.y};
+  if(head.x<0||head.y<0||head.x>=cols||head.y>=rows||snake.some(s=>s.x===head.x&&s.y===head.y)){
+    alive=false; loseRound(); return;
+  }
+  snake.unshift(head);
+  if(head.x===food.x&&head.y===food.y){
+    score++; scoreEl.textContent=score; Round.addPoint(1); placeFood();
+  } else snake.pop();
+  draw();
+  Round.update(1000/SPEED/16.67);
+}
+function draw(){
+  ctx.fillStyle='${c.bg}'; ctx.fillRect(0,0,cv.width,cv.height);
+  if(SHOW_GRID){
+    ctx.strokeStyle='rgba(255,255,255,.04)'; ctx.lineWidth=1;
+    for(let i=0;i<=cols;i++){ctx.beginPath();ctx.moveTo(i*CELL,0);ctx.lineTo(i*CELL,cv.height);ctx.stroke();}
+    for(let j=0;j<=rows;j++){ctx.beginPath();ctx.moveTo(0,j*CELL);ctx.lineTo(cv.width,j*CELL);ctx.stroke();}
+  }
+  ctx.fillStyle='${c.foodColor}';
+  ctx.beginPath();
+  ctx.arc(food.x*CELL+CELL/2,food.y*CELL+CELL/2,CELL*0.36,0,Math.PI*2);
+  ctx.fill();
+  snake.forEach((s,i)=>{
+    ctx.fillStyle='${c.snakeColor}';
+    ctx.globalAlpha=i===0?1:Math.max(0.45,1-i*0.03);
+    const pad=2;
+    if(ctx.roundRect){
+      ctx.beginPath();
+      ctx.roundRect(s.x*CELL+pad,s.y*CELL+pad,CELL-pad*2,CELL-pad*2,6);
+      ctx.fill();
+    } else {
+      ctx.fillRect(s.x*CELL+pad,s.y*CELL+pad,CELL-pad*2,CELL-pad*2);
+    }
+  });
+  ctx.globalAlpha=1;
+}
+addEventListener('keydown',e=>{
+  const k=e.key.toLowerCase();
+  if((k==='arrowup'||k==='w')&&dir.y===0)nextDir={x:0,y:-1};
+  if((k==='arrowdown'||k==='s')&&dir.y===0)nextDir={x:0,y:1};
+  if((k==='arrowleft'||k==='a')&&dir.x===0)nextDir={x:-1,y:0};
+  if((k==='arrowright'||k==='d')&&dir.x===0)nextDir={x:1,y:0};
+  if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();
+});
+let sx=0,sy=0;
+addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY;},{passive:true});
+addEventListener('touchend',e=>{
+  const dx=e.changedTouches[0].clientX-sx, dy=e.changedTouches[0].clientY-sy;
+  if(Math.abs(dx)<20&&Math.abs(dy)<20)return;
+  if(Math.abs(dx)>Math.abs(dy)){
+    if(dx>0&&dir.x===0)nextDir={x:1,y:0}; else if(dx<0&&dir.x===0)nextDir={x:-1,y:0};
+  } else {
+    if(dy>0&&dir.y===0)nextDir={x:0,y:1}; else if(dy<0&&dir.y===0)nextDir={x:0,y:-1};
+  }
+},{passive:true});
+setupRound();
+`;
+      return htmlShell(c.title, style, body + '<script>' + script + CLOSE_SCRIPT + '</body></html>');
+    }
+  },
+
+  /* ---------- 3. КЛИКЕР ---------- */
+  {
+    id:'clicker', icon:'⚡', name:'Кликер / Ферма',
+    desc:'Кликай по объекту и прокачивай автодоход',
+    fields:[
+      {key:'title', label:'Название игры', type:'text', value:'Космо-кликер'},
+      {key:'target',label:'Символ объекта', type:'text', value:'🌌'},
+      {key:'currency',label:'Символ валюты',type:'text', value:'✨'},
+      {key:'perClick',label:'Доход за клик',type:'range', value:1, min:1, max:10, step:1},
+      {key:'autoStart',label:'Стартовый автодоход',type:'range', value:0, min:0, max:5, step:1},
+      {key:'targetSize',label:'Размер объекта',type:'range', value:120, min:60, max:220, step:10},
+      {key:'bg', label:'Цвет фона', type:'color', value:'#15122b'}
+    ],
+    build(c, round){
+      const style = `
+html,body{margin:0;height:100%;background:radial-gradient(circle at 50% 30%, #2a2250, ${c.bg});
+  font-family:system-ui,sans-serif;color:#fff;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;user-select:none;overflow:hidden}
+h1{margin:0 0 6px;font-size:22px;letter-spacing:.5px;opacity:.9}
+#score{font-size:32px;font-weight:800;margin-bottom:10px}
+#score span{color:#00d2a0}
+#target{font-size:${Number(c.targetSize)}px;cursor:pointer;line-height:1;
+  transition:transform .08s ease;filter:drop-shadow(0 0 30px rgba(108,92,231,.6));
+  animation:float 3s ease-in-out infinite}
+#target:active{transform:scale(.88)}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+.fxs{position:fixed;pointer-events:none;font-weight:800;font-size:22px;
+  color:#00d2a0;animation:rise 1s forwards}
+@keyframes rise{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-70px)}}
+.shop{margin-top:24px;display:grid;gap:10px;width:min(92vw,340px)}
+.item{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);
+  padding:12px 14px;border-radius:14px}
+.item .info{text-align:left;font-size:13px;line-height:1.35}
+.item .info b{font-size:14px}
+.item .info small{color:#9aa0c3}
+.item button{padding:10px 14px;border:none;border-radius:10px;background:#6c5ce7;
+  color:#fff;font-weight:700;cursor:pointer;font-size:13px;white-space:nowrap}
+.item button:disabled{opacity:.4;cursor:not-allowed}
+#reset{position:fixed;top:12px;right:12px;background:rgba(255,255,255,.1);
+  border:1px solid rgba(255,255,255,.2);color:#fff;padding:8px 14px;
+  border-radius:10px;cursor:pointer;font-size:12px}
+#roundbar{position:fixed;top:12px;left:12px;font-size:14px;font-weight:700;
+  background:rgba(0,0,0,.35);padding:8px 14px;border-radius:12px;z-index:5;
+  display:flex;gap:10px;align-items:center}
+#roundbar .bar{width:110px;height:8px;background:rgba(255,255,255,.15);
+  border-radius:4px;overflow:hidden}
+#roundbar .fill{height:100%;background:linear-gradient(90deg,#00d2a0,#6c5ce7);
+  width:0%;transition:width .1s linear}
+#msg{position:fixed;inset:0;display:none;align-items:center;justify-content:center;
+  flex-direction:column;gap:16px;background:rgba(0,0,0,.7);z-index:10;text-align:center;padding:20px}
+#msg p{margin:0;color:#9aa0c3;font-size:18px}
+button{padding:14px 28px;font-size:16px;border:none;border-radius:12px;
+  background:#6c5ce7;color:#fff;font-weight:700;cursor:pointer}
+`;
+      const body = `
+<button id="reset" onclick="hardReset()">Сброс</button>
+<div id="roundbar">
+  <span id="roundLabel">Раунд 1</span>
+  <span id="roundTarget"></span>
+  <div class="bar"><div class="fill" id="roundFill"></div></div>
+</div>
+<h1>${esc(c.title)}</h1>
+<div id="score">${c.currency} <span id="val">0</span></div>
+<div id="target">${c.target}</div>
+<div class="shop" id="shop"></div>
+<div id="msg">
+  <h1 id="msgTitle">Раунд пройден!</h1>
+  <p id="msgText"></p>
+  <button onclick="nextRound()">Следующий раунд</button>
+</div>
+`;
+      const addClick = Math.max(1, Number(c.perClick) - 1);
+      const script = buildRoundRuntime(round) + `
+const BASE=${Number(c.perClick)}, CUR='${c.currency}';
+let val=0, perClick=BASE, auto=${Number(c.autoStart)};
+const upgrades=[
+  {name:'Усилитель клика', desc:'+${addClick} за клик', baseCost:15, mult:1.6},
+  {name:'Авто-добытчик',  desc:'+1 '+CUR+' в секунду',  baseCost:40, mult:1.7}
+];
+const upLevels=[0,0];
+const shopEl=document.getElementById('shop');
+const valEl=document.getElementById('val');
+const roundLabel=document.getElementById('roundLabel');
+const roundTarget=document.getElementById('roundTarget');
+const roundFill=document.getElementById('roundFill');
+const msg=document.getElementById('msg');
+const msgTitle=document.getElementById('msgTitle');
+const msgText=document.getElementById('msgText');
+
+function cost(i){ return Math.round(upgrades[i].baseCost*Math.pow(upgrades[i].mult,upLevels[i])); }
+function render(){
+  valEl.textContent=Math.floor(val);
+  shopEl.innerHTML=upgrades.map((u,i)=>(
+    '<div class="item">'+
+      '<div class="info"><b>'+u.name+' ур.'+upLevels[i]+'</b><br><small>'+u.desc+'</small></div>'+
+      '<button '+(val<cost(i)?'disabled':'')+' onclick="buy('+i+')">'+CUR+' '+cost(i)+'</button>'+
+    '</div>'
+  )).join('');
+}
+function buy(i){
+  const c=cost(i);
+  if(val<c)return;
+  val-=c; upLevels[i]++;
+  if(i===0) perClick+=${addClick};
+  if(i===1) auto+=1;
+  render();
+}
+function click(e){
+  if(!Round.active)return;
+  val+=perClick;
+  const fx=document.createElement('div');
+  fx.className='fxs'; fx.textContent='+'+perClick;
+  fx.style.left=(e.clientX-12)+'px'; fx.style.top=(e.clientY-20)+'px';
+  document.body.appendChild(fx);
+  setTimeout(()=>fx.remove(),1000);
+  Round.addPoint(perClick);
+  render();
+}
+document.getElementById('target').addEventListener('pointerdown',click);
+setInterval(()=>{ if(Round.active){ val+=auto; if(auto>0)Round.addPoint(auto); render(); } },1000);
+function hardReset(){ val=0;perClick=BASE;auto=${Number(c.autoStart)};upLevels[0]=upLevels[1]=0;render(); }
+function setupRound(){
+  hardReset(); Round.start(); updateRoundUI(); msg.style.display='none';
+}
+function nextRound(){ Round.roundNum++; setupRound(); }
+function updateRoundUI(){
+  roundLabel.textContent='Раунд '+Round.roundNum;
+  if(ROUND.mode==='target'){
+    roundTarget.textContent='Цель: '+Math.floor(Round.progress)+'/'+ROUND.target;
+    roundFill.style.width=Math.min(100, Round.progress/ROUND.target*100)+'%';
+  } else {
+    roundTarget.textContent='⏱ '+Math.ceil(Round.timeLeft)+'с';
+    roundFill.style.width=Math.min(100,(1-Round.timeLeft/ROUND.duration)*100)+'%';
+  }
+}
+Round.onWin=()=>{ msg.style.display='flex'; msgTitle.textContent='🏆 Раунд пройден!';
+  msgText.textContent=ROUND.winText||'Отлично!'; Round.stop();
+  if(ROUND.autoNext) setTimeout(nextRound,1500); };
+Round.onLose=()=>{ msg.style.display='flex'; msgTitle.textContent='💀 Поражение';
+  msgText.textContent=ROUND.loseText||'Попробуй ещё раз'; Round.stop(); };
+Round.onTick=updateRoundUI;
+setInterval(()=>{ if(Round.active){ Round.update(1); } }, 1000/60);
+setupRound(); render();
+`;
+      return htmlShell(c.title, style, body + '<script>' + script + CLOSE_SCRIPT + '</body></html>');
+    }
+  },
+
+  /* ---------- 4. РАННЕР ---------- */
+  {
+    id:'runner', icon:'🏃', name:'Бесконечный раннер',
+    desc:'Прыгай через препятствия, набирай очки',
+    fields:[
+      {key:'title', label:'Название игры', type:'text', value:'Космо-раннер'},
+      {key:'hero',  label:'Символ героя',  type:'text', value:'🚀'},
+      {key:'obs',   label:'Символ препятствия', type:'text', value:'🪨'},
+      {key:'speed', label:'Скорость мира', type:'range', value:6, min:2, max:16, step:1},
+      {key:'gravity', label:'Гравитация', type:'range', value:0.7, min:0.3, max:2, step:0.1},
+      {key:'jumpPower', label:'Сила прыжка', type:'range', value:13, min:6, max:22, step:1},
+      {key:'obsGap', label:'Частота препятствий', type:'range', value:55, min:20, max:120, step:5},
+      {key:'bg', label:'Цвет фона', type:'color', value:'#0a0f24'}
+    ],
+    build(c, round){
+      const style = `
+html,body{margin:0;height:100%;overflow:hidden;background:${c.bg};
+  font-family:system-ui,sans-serif;color:#fff;user-select:none;touch-action:none}
+#hud{position:fixed;top:12px;left:12px;font-size:18px;font-weight:700;
+  background:rgba(0,0,0,.35);padding:8px 14px;border-radius:12px;z-index:5}
+#roundbar{position:fixed;top:12px;left:50%;transform:translateX(-50%);
+  font-size:14px;font-weight:700;background:rgba(0,0,0,.35);
+  padding:8px 14px;border-radius:12px;z-index:5;display:flex;gap:10px;align-items:center}
+#roundbar .bar{width:110px;height:8px;background:rgba(255,255,255,.15);
+  border-radius:4px;overflow:hidden}
+#roundbar .fill{height:100%;background:linear-gradient(90deg,#00d2a0,#6c5ce7);
+  width:0%;transition:width .1s linear}
+#hero{position:absolute;font-size:44px;line-height:1;z-index:3;
+  transform:translate(-50%,-50%);will-change:top}
+.obs{position:absolute;font-size:40px;line-height:1;z-index:3;transform:translate(-50%,-50%)}
+#ground{position:absolute;left:0;right:0;bottom:0;height:2px;
+  background:linear-gradient(90deg,transparent,#6c5ce7,transparent)}
+#msg{position:fixed;inset:0;display:none;align-items:center;justify-content:center;
+  flex-direction:column;gap:16px;background:rgba(0,0,0,.7);z-index:10;text-align:center}
+#msg p{margin:0;color:#9aa0c3;font-size:18px}
+button{padding:14px 28px;font-size:16px;border:none;border-radius:12px;
+  background:#6c5ce7;color:#fff;font-weight:700;cursor:pointer}
+`;
+      const body = `
+<div id="hud">⭐ <span id="score">0</span></div>
+<div id="roundbar">
+  <span id="roundLabel">Раунд 1</span>
+  <span id="roundTarget"></span>
+  <div class="bar"><div class="fill" id="roundFill"></div></div>
+</div>
+<div id="hero">${c.hero}</div>
+<div id="ground"></div>
+<div id="msg">
+  <h1 id="msgTitle">Игра окончена</h1>
+  <p id="msgText"></p>
+  <button onclick="nextRound()">Следующий раунд</button>
+</div>
+`;
+      const script = buildRoundRuntime(round) + `
+const hero=document.getElementById('hero');
+const scoreEl=document.getElementById('score');
+const roundLabel=document.getElementById('roundLabel');
+const roundTarget=document.getElementById('roundTarget');
+const roundFill=document.getElementById('roundFill');
+const msg=document.getElementById('msg');
+const msgTitle=document.getElementById('msgTitle');
+const msgText=document.getElementById('msgText');
+const SPEED=${Number(c.speed)};
+const GRAV=${Number(c.gravity)};
+const JUMP=${Number(c.jumpPower)};
+const OBS_GAP=${Number(c.obsGap)};
+let heroY=0, vy=0, onGround=true, score=0, alive=true;
+let obs=[], spawnTimer=0, speed=SPEED;
+
+function setupRound(){
+  heroY=0; vy=0; onGround=true; score=0; alive=true;
+  speed=SPEED; spawnTimer=0;
+  obs.forEach(o=>o.el.remove()); obs=[];
+  scoreEl.textContent='0';
+  msg.style.display='none';
+  Round.start(); updateRoundUI();
+}
+function nextRound(){ Round.roundNum++; setupRound(); }
+function winRound(){ msg.style.display='flex'; msgTitle.textContent='🏆 Раунд пройден!';
+  msgText.textContent=ROUND.winText||'Отлично!'; Round.stop();
+  if(ROUND.autoNext) setTimeout(nextRound,1500); }
+function loseRound(){ msg.style.display='flex'; msgTitle.textContent='💀 Поражение';
+  msgText.textContent=ROUND.loseText||'Попробуй ещё раз'; Round.stop(); }
+function updateRoundUI(){
+  roundLabel.textContent='Раунд '+Round.roundNum;
+  if(ROUND.mode==='target'){
+    roundTarget.textContent='Цель: '+Math.floor(Round.progress)+'/'+ROUND.target;
+    roundFill.style.width=Math.min(100, Round.progress/ROUND.target*100)+'%';
+  } else {
+    roundTarget.textContent='⏱ '+Math.ceil(Round.timeLeft)+'с';
+    roundFill.style.width=Math.min(100,(1-Round.timeLeft/ROUND.duration)*100)+'%';
+  }
+}
+Round.onWin=winRound; Round.onLose=loseRound; Round.onTick=updateRoundUI;
+
+function jump(){ if(!alive||!onGround||!Round.active)return; vy=-JUMP; onGround=false; }
+addEventListener('keydown',e=>{ if(e.key===' '||e.key==='ArrowUp'||e.key==='w'){e.preventDefault();jump();} });
+addEventListener('pointerdown',jump);
+
+function spawn(){
+  const el=document.createElement('div');
+  el.className='obs'; el.textContent='${c.obs}';
+  el.style.left=(innerWidth+40)+'px';
+  el.style.top=(innerHeight-40)+'px';
+  document.body.appendChild(el);
+  obs.push({el,x:innerWidth+40});
+}
+let last=performance.now();
+function loop(t){
+  const dt=Math.min(40,t-last)/16.67; last=t;
+  if(!Round.active){ requestAnimationFrame(loop); return; }
+  vy+=GRAV*dt; heroY+=vy*dt;
+  if(heroY>0){ heroY=0; vy=0; onGround=true; }
+  const heroX=innerWidth*0.22;
+  hero.style.left=heroX+'px';
+  hero.style.top=(innerHeight-40+heroY)+'px';
+
+  spawnTimer-=dt;
+  if(spawnTimer<=0){ spawn(); spawnTimer=OBS_GAP+Math.random()*50-speed*1.5; if(spawnTimer<25)spawnTimer=25; }
+
+  for(let i=obs.length-1;i>=0;i--){
+    const o=obs[i];
+    o.x-=speed*dt*1.1;
+    o.el.style.left=o.x+'px';
+    if(o.x<-60){ o.el.remove(); obs.splice(i,1); score++; scoreEl.textContent=score; Round.addPoint(1); continue; }
+    const dx=Math.abs(o.x-heroX);
+    const dy=Math.abs(heroY);
+    if(dx<34 && dy<42){ alive=false; loseRound(); }
+  }
+  speed+=0.002*dt;
+  Round.update(dt);
+  requestAnimationFrame(loop);
+}
+setupRound(); requestAnimationFrame(loop);
+`;
+      return htmlShell(c.title, style, body + '<script>' + script + CLOSE_SCRIPT + '</body></html>');
+    }
+  },
+
+  /* ---------- 5. ПРИЦЕЛ (новый) ---------- */
+  {
+    id:'aim', icon:'🎯', name:'Прицел / Реакция',
+    desc:'Кликай по движущимся мишеням на время',
+    fields:[
+      {key:'title', label:'Название игры', type:'text', value:'Прицел'},
+      {key:'targetSym', label:'Символ мишени', type:'text', value:'🎯'},
+      {key:'missSym', label:'Символ промаха', type:'text', value:'💥'},
+      {key:'targetCount', label:'Кол-во мишеней', type:'range', value:3, min:1, max:10, step:1},
+      {key:'targetSpeed', label:'Скорость мишеней', type:'range', value:2, min:0, max:8, step:1},
+      {key:'targetSize', label:'Размер мишени', type:'range', value:44, min:24, max:80, step:4},
+      {key:'bg', label:'Цвет фона', type:'color', value:'#0d1b2a'}
+    ],
+    build(c, round){
+      const style = `
+html,body{margin:0;height:100%;overflow:hidden;background:${c.bg};
+  font-family:system-ui,sans-serif;color:#fff;user-select:none;touch-action:none}
+#hud{position:fixed;top:12px;left:12px;font-size:18px;font-weight:700;
+  background:rgba(0,0,0,.35);padding:8px 14px;border-radius:12px;z-index:5}
+#roundbar{position:fixed;top:12px;left:50%;transform:translateX(-50%);
+  font-size:14px;font-weight:700;background:rgba(0,0,0,.35);
+  padding:8px 14px;border-radius:12px;z-index:5;display:flex;gap:10px;align-items:center}
+#roundbar .bar{width:120px;height:8px;background:rgba(255,255,255,.15);
+  border-radius:4px;overflow:hidden}
+#roundbar .fill{height:100%;background:linear-gradient(90deg,#00d2a0,#6c5ce7);
+  width:0%;transition:width .1s linear}
+.tgt{position:absolute;font-size:${Number(c.targetSize)}px;line-height:1;
+  cursor:pointer;transform:translate(-50%,-50%);will-change:left,top;
+  transition:transform .06s; filter:drop-shadow(0 0 12px rgba(0,210,160,.5))}
+.tgt:active{transform:translate(-50%,-50%) scale(.85)}
+#msg{position:fixed;inset:0;display:none;align-items:center;justify-content:center;
+  flex-direction:column;gap:16px;background:rgba(0,0,0,.7);z-index:10;text-align:center}
+#msg p{margin:0;color:#9aa0c3;font-size:18px}
+button{padding:14px 28px;font-size:16px;border:none;border-radius:12px;
+  background:#6c5ce7;color:#fff;font-weight:700;cursor:pointer}
+`;
+      const body = `
+<div id="hud">${c.targetSym} <span id="score">0</span></div>
+<div id="roundbar">
+  <span id="roundLabel">Раунд 1</span>
+  <span id="roundTarget"></span>
+  <div class="bar"><div class="fill" id="roundFill"></div></div>
+</div>
+<div id="msg">
+  <h1 id="msgTitle">Раунд пройден!</h1>
+  <p id="msgText"></p>
+  <button onclick="nextRound()">Следующий раунд</button>
+</div>
+`;
+      const script = buildRoundRuntime(round) + `
+const W=()=>innerWidth, H=()=>innerHeight;
+const scoreEl=document.getElementById('score');
+const roundLabel=document.getElementById('roundLabel');
+const roundTarget=document.getElementById('roundTarget');
+const roundFill=document.getElementById('roundFill');
+const msg=document.getElementById('msg');
+const msgTitle=document.getElementById('msgTitle');
+const msgText=document.getElementById('msgText');
+const SPEED=${Number(c.targetSpeed)};
+const COUNT=${Number(c.targetCount)};
+const SYM='${c.targetSym}';
+const MISS='${c.missSym}';
+let targets=[];
+
+function spawnTarget(){
+  const el=document.createElement('div');
+  el.className='tgt'; el.textContent=SYM;
+  document.body.appendChild(el);
+  const o={el,x:60+Math.random()*(W()-120),y:60+Math.random()*(H()-120),
+           vx:(Math.random()*2-1)*SPEED, vy:(Math.random()*2-1)*SPEED};
+  el.style.left=o.x+'px'; el.style.top=o.y+'px';
+  el.addEventListener('pointerdown',ev=>{
+    if(!Round.active)return;
+    ev.stopPropagation();
+    o.el.remove();
+    const idx=targets.indexOf(o);
+    if(idx>=0) targets.splice(idx,1);
+    Round.addPoint(1);
+    scoreEl.textContent=Math.floor(Round.score);
+    spawnTarget();
+    updateRoundUI();
+  });
+  targets.push(o);
+  return o;
+}
+function clearTargets(){ targets.forEach(t=>t.el.remove()); targets=[]; }
+function setupRound(){
+  clearTargets(); msg.style.display='none';
+  for(let i=0;i<COUNT;i++) spawnTarget();
+  Round.start(); updateRoundUI();
+}
+function nextRound(){ Round.roundNum++; setupRound(); }
+function updateRoundUI(){
+  roundLabel.textContent='Раунд '+Round.roundNum;
+  if(ROUND.mode==='target'){
+    roundTarget.textContent='Цель: '+Math.floor(Round.progress)+'/'+ROUND.target;
+    roundFill.style.width=Math.min(100, Round.progress/ROUND.target*100)+'%';
+  } else {
+    roundTarget.textContent='⏱ '+Math.ceil(Round.timeLeft)+'с';
+    roundFill.style.width=Math.min(100,(1-Round.timeLeft/ROUND.duration)*100)+'%';
+  }
+}
+Round.onWin=()=>{ msg.style.display='flex'; msgTitle.textContent='🏆 Раунд пройден!';
+  msgText.textContent=ROUND.winText||'Отлично!'; Round.stop();
+  if(ROUND.autoNext) setTimeout(nextRound,1500); };
+Round.onLose=()=>{ msg.style.display='flex'; msgTitle.textContent='💀 Поражение';
+  msgText.textContent=ROUND.loseText||'Попробуй ещё раз'; Round.stop(); };
+Round.onTick=updateRoundUI;
+
+let last=performance.now();
+function loop(t){
+  const dt=Math.min(50,t-last)/16.67; last=t;
+  if(!Round.active){ requestAnimationFrame(loop); return; }
+  targets.forEach(o=>{
+    o.x+=o.vx*dt; o.y+=o.vy*dt;
+    if(o.x<40||o.x>W()-40) o.vx*=-1;
+    if(o.y<40||o.y>H()-40) o.vy*=-1;
+    o.x=Math.max(40,Math.min(W()-40,o.x));
+    o.y=Math.max(40,Math.min(H()-40,o.y));
+    o.el.style.left=o.x+'px'; o.el.style.top=o.y+'px';
+  });
+  Round.update(dt);
+  requestAnimationFrame(loop);
+}
+setupRound(); requestAnimationFrame(loop);
+`;
+      return htmlShell(c.title, style, body + '<script>' + script + CLOSE_SCRIPT + '</body></html>');
+    }
+  },
+
+  /* ---------- 6. АРКАНОИД (новый) ---------- */
+  {
+    id:'arkanoid', icon:'🧱', name:'Арканоид',
+    desc:'Отбивай мяч платформой и разбивай блоки',
+    fields:[
+      {key:'title', label:'Название игры', type:'text', value:'Арканоид'},
+      {key:'paddleColor', label:'Цвет платформы', type:'color', value:'#6c5ce7'},
+      {key:'ballColor',   label:'Цвет мяча',      type:'color', value:'#00d2a0'},
+      {key:'blockColor',  label:'Цвет блоков',    type:'color', value:'#ff5c7a'},
+      {key:'ballSpeed',   label:'Скорость мяча',  type:'range', value:6, min:3, max:12, step:1},
+      {key:'paddleWidth', label:'Ширина платформы', type:'range', value:120, min:60, max:220, step:10},
+      {key:'rows',        label:'Рядов блоков',   type:'range', value:4, min:2, max:8, step:1},
+      {key:'cols',        label:'Колонок блоков', type:'range', value:8, min:4, max:14, step:1},
+      {key:'bg', label:'Цвет фона', type:'color', value:'#0b1026'}
+    ],
+    build(c, round){
+      const style = `
+html,body{margin:0;height:100%;background:${c.bg};overflow:hidden;
+  font-family:system-ui,sans-serif;color:#fff;user-select:none;touch-action:none}
+#hud{position:fixed;top:12px;left:12px;font-size:18px;font-weight:700;
+  background:rgba(0,0,0,.35);padding:8px 14px;border-radius:12px;z-index:5}
+#roundbar{position:fixed;top:12px;left:50%;transform:translateX(-50%);
+  font-size:14px;font-weight:700;background:rgba(0,0,0,.35);
+  padding:8px 14px;border-radius:12px;z-index:5;display:flex;gap:10px;align-items:center}
+#roundbar .bar{width:120px;height:8px;background:rgba(255,255,255,.15);
+  border-radius:4px;overflow:hidden}
+#roundbar .fill{height:100%;background:linear-gradient(90deg,#00d2a0,#6c5ce7);
+  width:0%;transition:width .1s linear}
+canvas{display:block;margin:0 auto;border-radius:14px;box-shadow:0 0 60px rgba(0,0,0,.5)}
+#msg{position:fixed;inset:0;display:none;align-items:center;justify-content:center;
+  flex-direction:column;gap:16px;background:rgba(0,0,0,.7);z-index:10;text-align:center}
+#msg p{margin:0;color:#9aa0c3;font-size:18px}
+button{padding:14px 28px;font-size:16px;border:none;border-radius:12px;
+  background:#6c5ce7;color:#fff;font-weight:700;cursor:pointer}
+`;
+      const body = `
+<div id="hud">🧱 <span id="score">0</span></div>
+<div id="roundbar">
+  <span id="roundLabel">Раунд 1</span>
+  <span id="roundTarget"></span>
+  <div class="bar"><div class="fill" id="roundFill"></div></div>
+</div>
+<canvas id="cv"></canvas>
+<div id="msg">
+  <h1 id="msgTitle">Раунд пройден!</h1>
+  <p id="msgText"></p>
+  <button onclick="nextRound()">Следующий раунд</button>
+</div>
+`;
+      const script = buildRoundRuntime(round) + `
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const W=()=>cv.width, H=()=>cv.height;
+const SPEED=${Number(c.ballSpeed)};
+const PADDLE_W=${Number(c.paddleWidth)};
+const ROWS=${Number(c.rows)};
+const COLS=${Number(c.cols)};
+const PADDLE_COLOR='${c.paddleColor}';
+const BALL_COLOR='${c.ballColor}';
+const BLOCK_COLOR='${c.blockColor}';
+
+let paddleX, ball, blocks, score;
+const scoreEl=document.getElementById('score');
+const roundLabel=document.getElementById('roundLabel');
+const roundTarget=document.getElementById('roundTarget');
+const roundFill=document.getElementById('roundFill');
+const msg=document.getElementById('msg');
+const msgTitle=document.getElementById('msgTitle');
+const msgText=document.getElementById('msgText');
+
+function resize(){
+  const w=Math.min(innerWidth*0.94,900);
+  const h=Math.min(innerHeight*0.82, w*0.7);
+  cv.width=w; cv.height=h;
+}
+function buildBlocks(){
+  blocks=[];
+  const bw=cv.width/COLS, bh=26, top=50;
+  for(let r=0;r<ROWS;r++){
+    for(let col=0;col<COLS;col++){
+      blocks.push({x:col*bw+2,y:top+r*(bh+4),w:bw-4,h:bh,alive:true});
+    }
+  }
+}
+function setupRound(){
+  resize();
+  paddleX=cv.width/2-PADDLE_W/2;
+  ball={x:cv.width/2,y:cv.height-80,vx:SPEED*(Math.random()<.5?-1:1),vy:-SPEED,r:9};
+  buildBlocks(); score=0; scoreEl.textContent='0';
+  msg.style.display='none';
+  Round.start(); updateRoundUI();
+}
+function nextRound(){ Round.roundNum++; setupRound(); }
+function updateRoundUI(){
+  roundLabel.textContent='Раунд '+Round.roundNum;
+  if(ROUND.mode==='target'){
+    roundTarget.textContent='Цель: '+Math.floor(Round.progress)+'/'+ROUND.target;
+    roundFill.style.width=Math.min(100, Round.progress/ROUND.target*100)+'%';
+  } else {
+    roundTarget.textContent='⏱ '+Math.ceil(Round.timeLeft)+'с';
+    roundFill.style.width=Math.min(100,(1-Round.timeLeft/ROUND.duration)*100)+'%';
+  }
+}
+Round.onWin=()=>{ msg.style.display='flex'; msgTitle.textContent='🏆 Раунд пройден!';
+  msgText.textContent=ROUND.winText||'Отлично!'; Round.stop();
+  if(ROUND.autoNext) setTimeout(nextRound,1500); };
+Round.onLose=()=>{ msg.style.display='flex'; msgTitle.textContent='💀 Поражение';
+  msgText.textContent=ROUND.loseText||'Попробуй ещё раз'; Round.stop(); };
+Round.onTick=updateRoundUI;
+
+addEventListener('pointermove',e=>{
+  const rect=cv.getBoundingClientRect();
+  const x=e.clientX-rect.left - PADDLE_W/2;
+  paddleX=Math.max(0,Math.min(cv.width-PADDLE_W,x));
+});
+addEventListener('touchmove',e=>{
+  const rect=cv.getBoundingClientRect();
+  const x=e.touches[0].clientX-rect.left - PADDLE_W/2;
+  paddleX=Math.max(0,Math.min(cv.width-PADDLE_W,x));
+},{passive:true});
+addEventListener('keydown',e=>{
+  if(e.key==='ArrowLeft'||e.key==='a') paddleX-=30;
+  if(e.key==='ArrowRight'||e.key==='d') paddleX+=30;
+  paddleX=Math.max(0,Math.min(cv.width-PADDLE_W,paddleX));
+});
+
+let last=performance.now();
+function loop(t){
+  const dt=Math.min(40,t-last)/16.67; last=t;
+  if(!Round.active){ draw(); requestAnimationFrame(loop); return; }
+
+  ball.x+=ball.vx*dt; ball.y+=ball.vy*dt;
+  if(ball.x<ball.r){ball.x=ball.r;ball.vx*=-1;}
+  if(ball.x>cv.width-ball.r){ball.x=cv.width-ball.r;ball.vx*=-1;}
+  if(ball.y<ball.r){ball.y=ball.r;ball.vy*=-1;}
+
+  const py=cv.height-40;
+  if(ball.y+ball.r>py && ball.x>paddleX && ball.x<paddleX+PADDLE_W){
+    ball.y=py-ball.r;
+    ball.vy=-Math.abs(ball.vy);
+    const hit=(ball.x-(paddleX+PADDLE_W/2))/(PADDLE_W/2);
+    ball.vx=SPEED*Math.max(-1,Math.min(1,hit*1.4));
+  }
+  if(ball.y>cv.height+20){ Round.lose(); }
+
+  blocks.forEach(b=>{
+    if(!b.alive)return;
+    if(ball.x>b.x && ball.x<b.x+b.w && ball.y>b.y && ball.y<b.y+b.h){
+      b.alive=false; ball.vy*=-1;
+      score++; scoreEl.textContent=score;
+      Round.addPoint(1);
+    }
+  });
+  if(blocks.every(b=>!b.alive)){ Round.onWin(); }
+
+  Round.update(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+function draw(){
+  ctx.fillStyle='${c.bg}'; ctx.fillRect(0,0,cv.width,cv.height);
+  blocks.forEach(b=>{
+    if(!b.alive)return;
+    ctx.fillStyle=BLOCK_COLOR;
+    if(ctx.roundRect){
+      ctx.beginPath(); ctx.roundRect(b.x,b.y,b.w,b.h,5); ctx.fill();
+    } else ctx.fillRect(b.x,b.y,b.w,b.h);
+  });
+  ctx.fillStyle=PADDLE_COLOR;
+  if(ctx.roundRect){
+    ctx.beginPath(); ctx.roundRect(paddleX,cv.height-40,PADDLE_W,14,7); ctx.fill();
+  } else ctx.fillRect(paddleX,cv.height-40,PADDLE_W,14);
+  ctx.fillStyle=BALL_COLOR;
+  ctx.beginPath(); ctx.arc(ball.x,ball.y,ball.r,0,Math.PI*2); ctx.fill();
+}
+setupRound(); requestAnimationFrame(loop);
+`;
+      return htmlShell(c.title, style, body + '<script>' + script + CLOSE_SCRIPT + '</body></html>');
+    }
+  }
+];
+
+/* ============================================================
+   ЛОГИКА КОНСТРУКТОРА
+   ============================================================ */
+let current = null;
+let roundCfg = {
+  mode:'target', target:10, duration:30,
+  winText:'Отлично! Раунд пройден', loseText:'Попробуй ещё раз', autoNext:false
+};
+
+const templatesEl = document.getElementById('templates');
+const settingsEl  = document.getElementById('settings');
+const roundEl     = document.getElementById('roundSettings');
+const roundInfoEl = document.getElementById('roundInfo');
+const preview     = document.getElementById('preview');
+const codeBox     = document.getElementById('codeBox');
+const statusEl    = document.getElementById('status');
+const errBox      = document.getElementById('errBox');
+
+function cloneTemplate(t){
+  return {
+    id: t.id, icon: t.icon, name: t.name, desc: t.desc,
+    build: t.build,
+    fields: t.fields.map(f => Object.assign({}, f))
+  };
+}
+
+function renderTemplates(){
+  templatesEl.innerHTML = TEMPLATES.map(t=>(
+    '<div class="tpl '+(current && current.id===t.id?'active':'')+'" data-id="'+t.id+'">'+
+      '<div class="icon">'+t.icon+'</div>'+
+      '<div><div class="name">'+t.name+'</div><div class="desc">'+t.desc+'</div></div>'+
+    '</div>'
+  )).join('');
+  templatesEl.querySelectorAll('.tpl').forEach(el=>{
+    el.addEventListener('click',()=>{
+      const found = TEMPLATES.find(t=>t.id===el.dataset.id);
+      if(!found) return;
+      current = cloneTemplate(found);
+      renderTemplates();
+      renderSettings();
+      renderRoundSettings();
+      updatePreview();
+    });
+  });
+}
+
+/* ---------- Поля настроек ---------- */
+function fieldHTML(f, prefix){
+  const id = prefix + f.key;
+  if(f.type==='range'){
+    return '<label>'+f.label+' <span class="value" id="val_'+id+'">'+f.value+'</span></label>'+
+           '<input type="range" data-key="'+f.key+'" data-prefix="'+prefix+'" id="'+id+'" min="'+f.min+'" max="'+f.max+'" step="'+f.step+'" value="'+f.value+'">';
+  }
+  if(f.type==='color'){
+    return '<label>'+f.label+'</label>'+
+           '<input type="color" data-key="'+f.key+'" data-prefix="'+prefix+'" id="'+id+'" value="'+f.value+'">';
+  }
+  if(f.type==='checkbox'){
+    return '<label class="chk-row"><input type="checkbox" data-key="'+f.key+'" data-prefix="'+prefix+'" id="'+id+'" '+(f.value?'checked':'')+'><span>'+f.label+'</span></label>';
+  }
+  if(f.type==='select'){
+    return '<label>'+f.label+'</label>'+
+           '<select data-key="'+f.key+'" data-prefix="'+prefix+'" id="'+id+'">'+
+           f.options.map(o=>'<option value="'+o.v+'" '+(o.v===f.value?'selected':'')+'>'+o.t+'</option>').join('')+
+           '</select>';
+  }
+  return '<label>'+f.label+'</label>'+
+         '<input type="text" data-key="'+f.key+'" data-prefix="'+prefix+'" id="'+id+'" value="'+esc(f.value)+'">';
+}
+
+function bindFieldEvents(container, getFields, prefix){
+  container.querySelectorAll('[data-key]').forEach(el=>{
+    const update = ()=>{
+      const key = el.dataset.key;
+      const f = getFields().find(x=>x.key===key);
+      if(!f) return;
+      if(f.type==='range') f.value = Number(el.value);
+      else if(f.type==='checkbox') f.value = el.checked;
+      else f.value = el.value;
+      const valSpan = document.getElementById('val_'+prefix+key);
+      if(valSpan) valSpan.textContent = f.value;
+      updatePreview();
+      if(prefix==='r_') updateRoundInfo();
+    };
+    el.addEventListener('input', update);
+    el.addEventListener('change', update);
+  });
+}
+
+function renderSettings(){
+  if(!current) return;
+  settingsEl.innerHTML = current.fields.map(f=>fieldHTML(f,'')).join('');
+  bindFieldEvents(settingsEl, ()=>current.fields, '');
+}
+
+function renderRoundSettings(){
+  roundEl.innerHTML = COMMON_ROUND_FIELDS.map(f=>fieldHTML(f,'r_')).join('');
+  bindFieldEvents(roundEl, ()=>COMMON_ROUND_FIELDS, 'r_');
+  roundCfg.mode = COMMON_ROUND_FIELDS.find(f=>f.key==='roundMode').value;
+  roundCfg.target = COMMON_ROUND_FIELDS.find(f=>f.key==='roundTarget').value;
+  roundCfg.duration = COMMON_ROUND_FIELDS.find(f=>f.key==='roundDuration').value;
+  roundCfg.winText = COMMON_ROUND_FIELDS.find(f=>f.key==='winText').value;
+  roundCfg.loseText = COMMON_ROUND_FIELDS.find(f=>f.key==='loseText').value;
+  roundCfg.autoNext = COMMON_ROUND_FIELDS.find(f=>f.key==='autoNext').value;
+  updateRoundInfo();
+}
+
+function updateRoundInfo(){
+  const mode = COMMON_ROUND_FIELDS.find(f=>f.key==='roundMode').value;
+  const target = COMMON_ROUND_FIELDS.find(f=>f.key==='roundTarget').value;
+  const dur = COMMON_ROUND_FIELDS.find(f=>f.key==='roundDuration').value;
+  if(mode==='target') roundInfoEl.textContent = 'Режим: собрать '+target+' очков. Победа — при достижении цели.';
+  else if(mode==='time') roundInfoEl.textContent = 'Режим: продержаться '+dur+' секунд. Победа — по истечении времени.';
+  else roundInfoEl.textContent = 'Режим: выжить '+dur+' секунд. Победа — остаться в живых.';
+}
+
+function getConfig(){
+  const cfg = {};
+  current.fields.forEach(f=> cfg[f.key] = f.value);
+  return cfg;
+}
+function getRoundCfg(){
+  return {
+    mode: COMMON_ROUND_FIELDS.find(f=>f.key==='roundMode').value,
+    target: Number(COMMON_ROUND_FIELDS.find(f=>f.key==='roundTarget').value),
+    duration: Number(COMMON_ROUND_FIELDS.find(f=>f.key==='roundDuration').value),
+    winText: COMMON_ROUND_FIELDS.find(f=>f.key==='winText').value,
+    loseText: COMMON_ROUND_FIELDS.find(f=>f.key==='loseText').value,
+    autoNext: !!COMMON_ROUND_FIELDS.find(f=>f.key==='autoNext').value
+  };
+}
+
+function updatePreview(){
+  if(!current || typeof current.build !== 'function'){
+    errBox.style.display = 'block';
+    errBox.textContent = 'Ошибка: у шаблона отсутствует метод build()';
+    statusEl.textContent = 'Ошибка'; statusEl.style.color = '#ff5c7a'; return;
+  }
+  errBox.style.display = 'none';
+  try{
+    const html = current.build(getConfig(), getRoundCfg());
+    preview.srcdoc = html;
+    codeBox.textContent = html;
+    statusEl.textContent = 'Обновлено'; statusEl.style.color = '#00d2a0';
+  }catch(e){
+    errBox.style.display = 'block';
+    errBox.textContent = 'Ошибка построения: ' + e.message;
+    statusEl.textContent = 'Ошибка'; statusEl.style.color = '#ff5c7a';
+    console.error(e);
+  }
+}
+
+document.getElementById('btnDownload').addEventListener('click',()=>{
+  if(!current) return;
+  try{
+    const html = current.build(getConfig(), getRoundCfg());
+    const blob = new Blob([html], {type:'text/html;charset=utf-8'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    const titleField = current.fields.find(f=>f.key==='title');
+    const safe = ((titleField ? titleField.value : current.id) || 'game')
+      .toString().replace(/[^\wа-яА-Я\- ]+/gi,'').trim().replace(/\s+/g,'_') || 'game';
+    a.download = safe + '.html';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+    toast('Файл игры скачан!');
+  }catch(e){
+    toast('Ошибка: ' + e.message);
+  }
+});
+
+document.getElementById('btnShowCode').addEventListener('click',()=>{
+  codeBox.style.display = codeBox.style.display === 'block' ? 'none' : 'block';
+});
+
+document.getElementById('btnRandom').addEventListener('click',()=>{
+  if(!current) return;
+  const emojiPool = ['😀','🐱','🚀','👾','⭐','🔥','🍎','💎','🛸','🦊','🐉','⚡','🎯','🪐','🧱','🏀'];
+  const randColor = ()=> '#'+Math.floor(Math.random()*0xffffff).toString(16).padStart(6,'0');
+  current.fields.forEach(f=>{
+    if(f.type==='range'){
+      f.value = Math.round(f.min + Math.random()*(f.max-f.min));
+      if(f.step>=1) f.value = Math.round(f.value/f.step)*f.step;
+    } else if(f.type==='color'){
+      f.value = randColor();
+    } else if(f.type==='checkbox'){
+      f.value = Math.random()<0.5;
+    } else if(f.type==='text' && ['hero','coin','enemy','target','obs','targetSym','missSym','currency'].includes(f.key)){
+      f.value = emojiPool[Math.floor(Math.random()*emojiPool.length)];
+    }
+  });
+  COMMON_ROUND_FIELDS.forEach(f=>{
+    if(f.key==='roundTarget') f.value = 5 + Math.floor(Math.random()*25);
+    if(f.key==='roundDuration') f.value = 15 + Math.floor(Math.random()*60);
+    if(f.key==='autoNext') f.value = Math.random()<0.5;
+    if(f.key==='roundMode') f.value = ['target','time','survive'][Math.floor(Math.random()*3)];
+  });
+  renderSettings();
+  renderRoundSettings();
+  updatePreview();
+  toast('Настройки перемешаны!');
+});
+
+let toastTimer;
+function toast(msg){
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>el.classList.remove('show'), 1800);
+}
+
+try{
+  current = cloneTemplate(TEMPLATES[0]);
+  renderTemplates();
+  renderSettings();
+  renderRoundSettings();
+  updatePreview();
+}catch(e){
+  errBox.style.display = 'block';
+  errBox.textContent = 'Ошибка инициализации: ' + e.message;
+  console.error(e);
+}
+</script>
+</body>
+</html>
