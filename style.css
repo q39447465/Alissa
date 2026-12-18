@@ -7,25 +7,27 @@
 
 body {
     font-family: Arial, sans-serif;
-    background: #ffffff;
-    color: #333;
+    background: #0a1a2f; /* тёмно-синий фон */
+    color: #e6eef7;
 }
 
 /* ================= ШАПКА (общая для всех страниц) ================= */
 .header {
-    background: #00a8ff; /* Голубая шапка */
+    background: linear-gradient(135deg, #0d2b4e 0%, #123a63 100%);
     padding: 16px 24px;
     display: flex;
     align-items: center;
-    justify-content: space-between; /* Раздвигает логотип и профиль по краям */
-    box-shadow: 0 2px 10px rgba(0, 168, 255, 0.3);
+    justify-content: space-between;
+    box-shadow: 0 2px 14px rgba(0, 168, 255, 0.25);
+    border-bottom: 1px solid rgba(0, 168, 255, 0.2);
 }
 
 .logo-text {
-    color: white;
+    color: #ffffff;
     text-decoration: none;
     font-size: 18px;
     font-weight: bold;
+    letter-spacing: 0.5px;
 }
 
 /* ================= ПРОФИЛЬ ================= */
@@ -37,30 +39,34 @@ body {
     display: flex;
     flex-direction: column;
     align-items: center;
-    background: white;
-    color: #00a8ff;
+    background: rgba(255, 255, 255, 0.08);
+    color: #7fd4ff;
     padding: 6px 14px;
     border-radius: 30px;
     cursor: pointer;
     user-select: none;
-    transition: transform 0.2s, box-shadow 0.2s;
-    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    transition: transform 0.2s, box-shadow 0.2s, background 0.2s;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+    border: 1px solid rgba(0, 168, 255, 0.3);
 }
 
 .profile-icon:hover {
     transform: translateY(-2px);
-    box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+    background: rgba(0, 168, 255, 0.15);
+    box-shadow: 0 4px 12px rgba(0, 168, 255, 0.35);
 }
 
 .profile-icon .avatar {
-    font-size: 24px;
+    font-size: 22px;
     line-height: 1;
+    color: #7fd4ff;
 }
 
 .profile-icon .profile-label {
     font-size: 11px;
     font-weight: bold;
     margin-top: 2px;
+    color: #cfe8ff;
 }
 
 /* Выпадающее меню */
@@ -69,15 +75,15 @@ body {
     top: 65px;
     right: 0;
     width: 260px;
-    background: white;
+    background: #102a47;
     border-radius: 15px;
     padding: 10px;
     display: none;
     flex-direction: column;
     gap: 5px;
     z-index: 100;
-    box-shadow: 0 10px 25px rgba(0,0,0,0.15);
-    border: 1px solid #e0e0e0;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+    border: 1px solid rgba(0, 168, 255, 0.25);
     animation: fadeIn 0.2s ease-out;
 }
 
@@ -92,7 +98,7 @@ body {
 
 .menu-item {
     text-decoration: none;
-    color: #333;
+    color: #cfe8ff;
     font-size: 15px;
     padding: 10px 12px;
     border-radius: 10px;
@@ -104,30 +110,32 @@ body {
 }
 
 .menu-item:hover {
-    background: #f0f8ff;
-    color: #00a8ff;
+    background: rgba(0, 168, 255, 0.15);
+    color: #7fd4ff;
 }
 
 .menu-item.currency {
     font-weight: bold;
-    background: #f9f9f9;
+    background: rgba(0, 168, 255, 0.08);
     justify-content: center;
-    border: 1px solid #eee;
+    border: 1px solid rgba(0, 168, 255, 0.2);
+    color: #ffd166;
 }
 
 .menu-item.currency .currency-icon {
     font-size: 18px;
+    color: #ffd166;
 }
 
 .menu-divider {
     height: 1px;
-    background: #eee;
+    background: rgba(0, 168, 255, 0.2);
     margin: 5px 0;
 }
 
 .menu-item.logout:hover {
-    background: #ffecec;
-    color: #e74c3c;
+    background: rgba(231, 76, 60, 0.15);
+    color: #ff6b6b;
 }
 
 .menu-item.login {
@@ -151,68 +159,83 @@ body {
 }
 
 .games-grid {
-    display: flex;
-    justify-content: center; 
-    gap: 30px; 
-    flex-wrap: wrap; 
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 30px;
     width: 100%;
-    max-width: 900px;
+    max-width: 1000px;
+    justify-items: center;
 }
 
 .game-card {
     display: flex;
     flex-direction: column;
-    text-decoration: none; 
-    align-items: center; 
-    width: 250px; 
-    position: relative; /* Для позиционирования кнопок удаления и скачивания */
+    text-decoration: none;
+    align-items: center;
+    width: 100%;
+    max-width: 250px;
+    position: relative;
+    background: rgba(255, 255, 255, 0.03);
+    border-radius: 20px;
+    padding: 12px;
+    border: 1px solid rgba(0, 168, 255, 0.12);
+    transition: background 0.2s, border-color 0.2s, transform 0.2s;
+}
+
+.game-card:hover {
+    background: rgba(0, 168, 255, 0.07);
+    border-color: rgba(0, 168, 255, 0.35);
+    transform: translateY(-3px);
 }
 
 .game-img {
     width: 100%;
-    height: 180px;          
-    object-fit: cover;      
-    border-radius: 20px;    
+    height: 180px;
+    object-fit: cover;
+    border-radius: 15px;
     margin-bottom: 12px;
-    transition: transform 0.2s, box-shadow 0.2s; 
+    transition: transform 0.2s, box-shadow 0.2s;
 }
 
 .game-card:hover .game-img {
-    transform: translateY(-5px); 
-    box-shadow: 0 10px 20px rgba(0, 168, 255, 0.2);
+    transform: translateY(-5px);
+    box-shadow: 0 10px 20px rgba(0, 168, 255, 0.25);
 }
 
 .game-title {
-    color: #333;
+    color: #cfe8ff;
     font-size: 16px;
     text-align: center;
+    font-weight: 500;
 }
 
 /* Заглушка вместо картинки */
 .image-placeholder {
     width: 100%;
-    border: 3px solid #00a8ff; 
-    border-radius: 20px;       
-    height: 180px;             
+    border: 3px solid rgba(0, 168, 255, 0.5);
+    border-radius: 15px;
+    height: 180px;
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #00a8ff;            
+    color: #7fd4ff;
     font-size: 16px;
-    margin-bottom: 12px;       
-    transition: transform 0.2s, box-shadow 0.2s;
+    margin-bottom: 12px;
+    transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
     overflow: hidden;
+    background: rgba(0, 168, 255, 0.05);
 }
 
 .game-card:hover .image-placeholder {
-    transform: translateY(-5px); 
-    box-shadow: 0 10px 20px rgba(0, 168, 255, 0.2);
+    transform: translateY(-5px);
+    box-shadow: 0 10px 20px rgba(0, 168, 255, 0.25);
+    border-color: #00a8ff;
 }
 
-/* ================= КНОПКИ НА КАРТОЧКАХ (УДАЛЕНИЕ И СКАЧИВАНИЕ) ================= */
+/* ================= КНОПКИ НА КАРТОЧКАХ ================= */
 .delete-btn, .download-btn {
     position: absolute;
-    top: 10px;
+    top: 22px;
     width: 35px;
     height: 35px;
     border: none;
@@ -222,22 +245,24 @@ body {
     align-items: center;
     justify-content: center;
     font-size: 16px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.4);
     transition: opacity 0.2s, transform 0.2s, background 0.2s;
     z-index: 10;
-    opacity: 0; /* Скрыты по умолчанию */
+    opacity: 0;
 }
 
 .delete-btn {
-    right: 10px;
-    background: rgba(255, 255, 255, 0.9);
-    color: #e74c3c;
+    right: 22px;
+    background: rgba(16, 42, 71, 0.9);
+    color: #ff6b6b;
+    border: 1px solid rgba(231, 76, 60, 0.4);
 }
 
 .download-btn {
-    right: 55px;
+    right: 65px;
     background: rgba(0, 168, 255, 0.9);
     color: white;
+    border: 1px solid rgba(0, 168, 255, 0.6);
 }
 
 .game-card:hover .delete-btn,
@@ -246,7 +271,7 @@ body {
 }
 
 .delete-btn:hover {
-    background: #ff4d4d;
+    background: #e74c3c;
     color: white;
     transform: scale(1.1);
 }
@@ -258,34 +283,36 @@ body {
 
 /* ================= СТИЛИ ДЛЯ КЛИКЕРА ================= */
 .clicker-body {
-    background: #f0f4f8;
+    background: #0a1a2f;
     display: flex;
     flex-direction: column;
     align-items: center;
     min-height: 100vh;
     padding-top: 40px;
     user-select: none;
+    color: #e6eef7;
 }
 
 .score-board {
-    background: white;
+    background: #102a47;
     padding: 15px 40px;
     border-radius: 20px;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    box-shadow: 0 4px 14px rgba(0,0,0,0.4);
     text-align: center;
     margin-bottom: 30px;
+    border: 1px solid rgba(0, 168, 255, 0.2);
 }
 
 .score-board h1 {
     font-size: 18px;
-    color: #666;
+    color: #8fb8d8;
     margin-bottom: 5px;
 }
 
 .score-display {
     font-size: 36px;
     font-weight: bold;
-    color: #00a8ff;
+    color: #7fd4ff;
 }
 
 .click-zone {
@@ -304,24 +331,26 @@ body {
     height: 250px;
     object-fit: cover;
     border-radius: 50%;
-    box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+    box-shadow: 0 10px 25px rgba(0,0,0,0.5);
     pointer-events: none;
+    border: 3px solid rgba(0, 168, 255, 0.4);
 }
 
 .shop {
-    background: white;
+    background: #102a47;
     padding: 20px;
     border-radius: 20px;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    box-shadow: 0 4px 14px rgba(0,0,0,0.4);
     width: 100%;
     max-width: 400px;
     margin-bottom: 40px;
+    border: 1px solid rgba(0, 168, 255, 0.2);
 }
 
 .shop h2 {
     text-align: center;
     margin-bottom: 15px;
-    color: #333;
+    color: #cfe8ff;
 }
 
 .shop-item {
@@ -329,10 +358,10 @@ body {
     justify-content: space-between;
     align-items: center;
     padding: 15px;
-    border: 1px solid #eee;
+    border: 1px solid rgba(0, 168, 255, 0.15);
     border-radius: 10px;
     margin-bottom: 10px;
-    background: #fafafa;
+    background: rgba(255, 255, 255, 0.03);
 }
 
 .item-info {
@@ -343,16 +372,17 @@ body {
 .item-name {
     font-weight: bold;
     font-size: 16px;
+    color: #e6eef7;
 }
 
 .item-desc {
     font-size: 12px;
-    color: #888;
+    color: #8fb8d8;
 }
 
 .item-count {
     font-size: 14px;
-    color: #00a8ff;
+    color: #7fd4ff;
     font-weight: bold;
 }
 
@@ -373,17 +403,19 @@ body {
 }
 
 .buy-btn:disabled {
-    background: #ccc;
+    background: #33475f;
+    color: #8fb8d8;
     cursor: not-allowed;
 }
 
 .floating-text {
     position: absolute;
-    color: #00a8ff;
+    color: #7fd4ff;
     font-weight: bold;
     font-size: 24px;
     pointer-events: none;
     animation: floatUp 1s ease-out forwards;
+    text-shadow: 0 0 10px rgba(0, 168, 255, 0.5);
 }
 
 @keyframes floatUp {
@@ -415,7 +447,7 @@ body {
 
 .form-group label {
     font-size: 18px;
-    color: #333;
+    color: #cfe8ff;
     margin-bottom: 8px;
     padding-left: 5px;
 }
@@ -424,12 +456,22 @@ body {
 .form-group input[type="password"],
 .form-group textarea {
     width: 100%;
-    border: 3px solid #000;
+    border: 3px solid rgba(0, 168, 255, 0.4);
     padding: 15px;
     font-size: 16px;
     font-family: inherit;
     outline: none;
-    background: #fff;
+    background: #102a47;
+    color: #e6eef7;
+    border-radius: 4px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.form-group input[type="text"]:focus,
+.form-group input[type="password"]:focus,
+.form-group textarea:focus {
+    border-color: #00a8ff;
+    box-shadow: 0 0 10px rgba(0, 168, 255, 0.3);
 }
 
 .form-group input[type="text"],
@@ -443,51 +485,60 @@ body {
 }
 
 .form-group input[type="file"] {
-    border: 3px dashed #000;
+    border: 3px dashed rgba(0, 168, 255, 0.4);
     padding: 15px;
-    background: #fafafa;
+    background: rgba(0, 168, 255, 0.05);
     cursor: pointer;
     font-family: inherit;
     font-size: 16px;
+    color: #cfe8ff;
+    border-radius: 4px;
+    transition: background 0.2s, border-color 0.2s;
 }
 
 .form-group input[type="file"]:hover {
-    background: #f0f0f0;
+    background: rgba(0, 168, 255, 0.1);
+    border-color: #00a8ff;
 }
 
 .submit-btn {
     align-self: center;
     background: transparent;
-    border: 3px solid #000;
+    border: 3px solid #00a8ff;
     padding: 15px 40px;
     font-size: 24px;
     font-family: inherit;
     cursor: pointer;
     margin-top: 10px;
-    transition: background 0.2s, color 0.2s;
+    transition: background 0.2s, color 0.2s, box-shadow 0.2s;
+    color: #7fd4ff;
+    border-radius: 4px;
 }
 
 .submit-btn:hover {
-    background: #000;
-    color: #fff;
+    background: #00a8ff;
+    color: #0a1a2f;
+    box-shadow: 0 0 20px rgba(0, 168, 255, 0.4);
 }
 
 /* ================= АДАПТИВНОСТЬ ================= */
 @media (max-width: 768px) {
     .games-grid {
-        flex-direction: column; 
-        align-items: center;
+        grid-template-columns: 1fr;
         gap: 20px;
     }
 }
+
 /* Поддержка поля с цифрами в формах */
 .form-group input[type="number"] {
     width: 100%;
-    border: 3px solid #000;
+    border: 3px solid rgba(0, 168, 255, 0.4);
     padding: 15px;
     font-size: 16px;
     font-family: inherit;
     outline: none;
-    background: #fff;
+    background: #102a47;
+    color: #e6eef7;
     height: 60px;
+    border-radius: 4px;
 }
